@@ -3,7 +3,7 @@ import { formatDelta, formatTime } from '../format.js';
 import { KIND_LABELS, KINDS } from '../segments.js';
 import { MODE_SHORT } from '../select.js';
 
-export function renderTotals(root, resolved, settings) {
+export function renderTotals(root, resolved, settings, onSaveSet) {
   clear(root);
 
   const delta = el('span', { class: 'delta', id: 'total-delta' });
@@ -18,11 +18,27 @@ export function renderTotals(root, resolved, settings) {
     delta.title = 'Fill all 20 segments to compare with the target';
   }
 
+  const saveButton = el(
+    'button',
+    {
+      class: 'save-set' + (resolved.complete ? '' : ' is-locked'),
+      type: 'button',
+      id: 'save-set',
+      'aria-disabled': resolved.complete ? 'false' : 'true',
+      'aria-label': 'Save this set',
+    },
+    ['Save set']
+  );
+  saveButton.addEventListener('click', () => {
+    if (typeof onSaveSet === 'function') onSaveSet();
+  });
+
   root.appendChild(
     el('div', { class: 'total-main' }, [
       el('span', { class: 'total-label', text: 'Total' }),
       el('strong', { class: 'total-time', id: 'total-time', text: formatTime(resolved.total) }),
       delta,
+      saveButton,
     ])
   );
 

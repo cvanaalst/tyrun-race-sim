@@ -1,12 +1,13 @@
-import { addEntry, deleteEntry, emptyState } from './state.js';
+import { addEntry, createSet, deleteEntry, emptyState } from './state.js';
 import { loadState, saveState } from './persist.js';
 import { resolve } from './select.js';
-import { countdownLabel, formatDateTime, formatTime } from './format.js';
+import { countdownLabel, formatDate, formatDateTime, formatTime } from './format.js';
 import { renderList } from './views/list.js';
 import { renderTotals } from './views/totals.js';
 import { renderDetail } from './views/detail.js';
 import { renderSettings } from './views/settings.js';
 import { isTimePadOpen } from './views/timepad.js';
+import { askForSetComment, isSaveSetOpen } from './views/saveset.js';
 
 const dom = {
   countdown: document.getElementById('countdown'),
@@ -105,7 +106,7 @@ function render() {
   applyTheme(state.settings.theme);
   dom.countdown.textContent = countdownLabel(state.settings.raceDate);
   renderList(dom.list, resolved, state.settings, openDetail);
-  renderTotals(dom.totals, resolved, state.settings);
+  renderTotals(dom.totals, resolved, state.settings, openSaveSet);
 
   if (openSegmentId) {
     const row = resolved.perSegment.find((candidate) => candidate.segment.id === openSegmentId);
@@ -157,6 +158,25 @@ function handleSave(input) {
   } catch (error) {
     showToast(error.message);
   }
+}
+
+function openSaveSet() {
+  const resolved = resolve(state);
+  if (!resolved.complete) {
+    showToast('Fill all 20 segments before saving a set.');
+    return;
+  }
+
+  askForSetComment({
+    hint: 'Total ' + formatTime(resolved.total) + ' · all 20 steps · ' + formatDate(new Date()),
+  }).then((comment) => {
+    if (comment === null) return;
+    try {
+      commit(createSet(state, comment), 'Set saved');
+    } catch (error) {
+      showToast(error.message);
+    }
+  });
 }
 
 async function handleDelete(entry) {
@@ -228,7 +248,7 @@ function wire() {
 
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    if (isTimePadOpen()) return;
+    if (isTimePadOpen() || isSaveSetOpen()) return;
     if (!dom.confirm.hidden) {
       closeConfirm(false);
       return;

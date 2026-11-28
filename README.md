@@ -35,13 +35,14 @@ with confirmation.
 **Five selection modes.** Best, Worst, Average, Latest, and a Specific entry. Set globally, or
 override per segment; overrides show as a badge on the row.
 
-**Saved sets.** Save the whole simulation — all 20 times, the sub-totals, the target delta and a
-comment — as a dated snapshot, then print a one-page overview with every step's time, rate and
-comment. Saved sets live in Settings next to export/import.
+**Saved sets.** The **Save set** button in the totals bar snapshots the whole simulation — all 20
+times, the sub-totals, the target delta — and asks for a comment. Saved sets are listed in Settings,
+where each one prints as a one-page overview with every step's time, rate and comment.
 
 **Settings.** Target total (default `1:32:13`) entered on the same numeric pad as the race entries,
-race date (default 7 Feb 2027) with a countdown, rate visibility, per-segment overrides, appearance
-(System / Light / Dark), JSON export/import, load-reference, reset, and the app version and build.
+race date (default 7 Feb 2027) with a countdown, rate visibility, per-segment overrides, saved sets
+with print, appearance (System / Light / Dark), JSON export/import, load-reference, reset, and the
+app version and build.
 
 ## The race
 
@@ -166,7 +167,7 @@ Pushing to `main` runs the tests, builds `dist/site` and publishes it with GitHu
 (`.github/workflows/pages.yml`). The Pages source must be set to **GitHub Actions**.
 
 Everything uses relative URLs so it works under `/tyrun-race-sim/`. The app is currently
-**1.01, build 1**, shown in Settings → About. Release a change by bumping `build` in `package.json`
+**1.02, build 2**, shown in Settings → About. Release a change by bumping `build` in `package.json`
 (and `version` for a feature release); the build stamps both into the page and names the
 service-worker cache from a hash of the assets, so clients pick the new shell up on the next launch.
 

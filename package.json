@@ -1,7 +1,7 @@
 {
   "name": "tyrun-race-sim",
-  "version": "1.01",
-  "build": 1,
+  "version": "1.02",
+  "build": 2,
   "private": true,
   "type": "module",
   "description": "TYRUN race split simulator and log: an offline, installable web app for iPhone.",

@@ -100,6 +100,25 @@
   </div>
 </div>
 
+<div id="saveset" class="overlay" hidden>
+  <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="saveset-title">
+    <h2 id="saveset-title">Save this set</h2>
+    <p class="quiet" id="saveset-hint"></p>
+    <input
+      id="saveset-comment"
+      class="comment"
+      type="text"
+      maxlength="200"
+      placeholder="Comment (optional)"
+      aria-label="Set comment"
+    />
+    <div class="overlay-actions">
+      <button id="saveset-cancel" class="control" type="button">Cancel</button>
+      <button id="saveset-save" class="control primary" type="button">Save set</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <div id="confirm" class="overlay" hidden>

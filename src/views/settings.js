@@ -4,7 +4,6 @@ import { GLOBAL_MODES, MODE_LABELS } from '../select.js';
 import { SEGMENTS } from '../segments.js';
 import {
   applyReference,
-  createSet,
   deleteSet,
   emptyState,
   parseReference,
@@ -222,37 +221,13 @@ export function renderSettings({ body, state, meta, onChange, toast, confirm }) 
     ])
   );
 
-  const setComment = el('input', {
-    class: 'comment',
-    type: 'text',
-    maxlength: '200',
-    placeholder: 'Comment for this set (optional)',
-    'aria-label': 'Comment for this set',
-  });
-  const saveSetButton = el('button', { class: 'control primary', type: 'button' }, [
-    'Save current set',
-  ]);
-  saveSetButton.addEventListener('click', () => {
-    try {
-      const next = createSet(state, setComment.value.trim());
-      onChange(next, 'Set saved');
-    } catch (error) {
-      toast(error.message);
-    }
-  });
-
-  const setsEditor = el('div', { class: 'set-editor' }, [
-    setComment,
-    saveSetButton,
-    el('p', {
-      class: 'quiet',
-      text: 'Saves the 20 simulated times, the sub-totals and a comment. Needs all 20 filled.',
-    }),
-  ]);
   body.appendChild(
     el('section', { class: 'settings-group' }, [
       el('h3', { text: 'Saved sets' }),
-      setsEditor,
+      el('p', {
+        class: 'quiet',
+        text: 'Save a set with the “Save set” button on the main screen. Print or delete them here.',
+      }),
     ])
   );
 

@@ -26,6 +26,7 @@ const MODULES = [
   'src/views/totals.js',
   'src/views/detail.js',
   'src/views/timepad.js',
+  'src/views/saveset.js',
   'src/views/print.js',
   'src/views/settings.js',
   'src/main.js',
