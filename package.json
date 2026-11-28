@@ -1,0 +1,16 @@
+{
+  "name": "tyrun-race-sim",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TYRUN race split simulator and log: an offline, installable web app for iPhone.",
+  "scripts": {
+    "test": "node --test",
+    "dev": "node tools/dev-server.mjs",
+    "build": "node tools/build.mjs",
+    "icons": "python3 tools/make_icons.py"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

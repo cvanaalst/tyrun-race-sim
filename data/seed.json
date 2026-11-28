@@ -1,0 +1,28 @@
+{
+  "kind": "tyrun-reference",
+  "label": "TYRUN Den Bosch, bib 351",
+  "note": "Published segment splits. They sum to 5541 s (01:32:21); the official chip time was 01:32:13.",
+  "totalSeconds": 5541,
+  "entries": [
+    { "segmentId": "run-1", "seconds": 240, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "to-w1", "seconds": 29, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "bike", "seconds": 448, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "sled-pull", "seconds": 523, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "to-r2", "seconds": 12, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "run-2", "seconds": 224, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "to-w3", "seconds": 40, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "step-ups", "seconds": 561, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "sit-ups", "seconds": 402, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "to-r3", "seconds": 12, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "run-3", "seconds": 271, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "to-w5", "seconds": 21, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "row", "seconds": 378, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "devil-press", "seconds": 896, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "to-r4", "seconds": 69, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "run-4", "seconds": 296, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "to-w7", "seconds": 10, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "ski", "seconds": 345, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "sandbag", "seconds": 724, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" },
+    { "segmentId": "to-finish", "seconds": 40, "savedAt": "2026-11-08T14:38:00+01:00", "comment": "reference: TYRUN Den Bosch, bib 351" }
+  ]
+}

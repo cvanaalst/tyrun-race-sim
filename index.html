@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>TYRUN Race Sim</title>
+<meta name="description" content="Simulate and log your 20 TYRUN race splits. Offline, installable, no account." />
+<meta name="theme-color" content="#0b0d12" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="TYRUN" />
+<meta name="app-version" content="dev" />
+<meta name="app-build-date" content="unknown" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icons/icon-180.png" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="hud-left">
+      <span class="hud-mark" aria-hidden="true">TY</span>
+      <div class="hud-title">
+        <h1>TYRUN</h1>
+        <p>Race Sim</p>
+      </div>
+    </div>
+    <div class="hud-right">
+      <span id="countdown" class="chip">—</span>
+      <button id="btn-settings" class="icon-button" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3" />
+          <circle cx="15" cy="7" r="2" />
+          <circle cx="9" cy="12" r="2" />
+          <circle cx="15" cy="17" r="2" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="list" class="list"></main>
+
+  <footer id="totals" class="totals"></footer>
+</div>
+
+<section id="detail" class="panel" hidden aria-label="Segment detail">
+  <div class="panel-head">
+    <button id="detail-back" class="icon-button" aria-label="Back">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7" /></svg>
+    </button>
+    <div class="panel-title">
+      <span id="detail-kind" class="pill"></span>
+      <h2 id="detail-name">Segment</h2>
+    </div>
+  </div>
+  <div class="panel-body" id="detail-body"></div>
+</section>
+
+<section id="settings" class="panel" hidden aria-label="Settings">
+  <div class="panel-head">
+    <div class="panel-title">
+      <span class="pill">Setup</span>
+      <h2>Settings</h2>
+    </div>
+    <button id="settings-close" class="icon-button" aria-label="Close">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+  </div>
+  <div class="panel-body" id="settings-body"></div>
+  <p class="build-info" id="build-info"></p>
+</section>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div id="confirm" class="overlay" hidden>
+  <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Confirm</h2>
+    <p id="confirm-body"></p>
+    <div class="overlay-actions">
+      <button id="confirm-cancel" class="control" type="button">Cancel</button>
+      <button id="confirm-ok" class="control danger" type="button">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
