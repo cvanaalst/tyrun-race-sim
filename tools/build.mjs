@@ -20,6 +20,7 @@ const MODULES = [
   'src/select.js',
   'src/state.js',
   'src/persist.js',
+  'src/pdf.js',
   'src/views/dom.js',
   'src/views/keypad.js',
   'src/views/list.js',

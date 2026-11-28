@@ -2,6 +2,7 @@ import { clear, el } from './dom.js';
 import { formatDateTime, formatDelta, formatTime } from '../format.js';
 import { getSegment, KIND_LABELS } from '../segments.js';
 import { MODE_LABELS } from '../select.js';
+import { buildSetPdf } from '../pdf.js';
 
 function metaContent(name, fallback) {
   const tag = document.querySelector('meta[name="' + name + '"]');
@@ -102,7 +103,54 @@ export function renderPrintSheet(set) {
   return sheet;
 }
 
-export function printSet(set) {
+function isIosLike() {
+  if (/iPad|iPhone|iPod/.test(navigator.userAgent || '')) return true;
+  if (navigator.standalone === true) return true;
+  return window.matchMedia('(display-mode: standalone)').matches;
+}
+
+function fileNameFor(set) {
+  const stamp = String(set.savedAt || new Date().toISOString()).slice(0, 10);
+  return 'tyrun-set-' + stamp + '.pdf';
+}
+
+async function sharePdf(set, info) {
+  if (typeof navigator.share !== 'function' || typeof File !== 'function') return false;
+
+  let file;
+  try {
+    file = new File([buildSetPdf(set, info)], fileNameFor(set), { type: 'application/pdf' });
+  } catch (error) {
+    return false;
+  }
+  if (typeof navigator.canShare === 'function' && !navigator.canShare({ files: [file] })) {
+    return false;
+  }
+
+  await navigator.share({
+    files: [file],
+    title: 'TYRUN set ' + formatDateTime(set.savedAt),
+  });
+  return true;
+}
+
+/**
+ * iOS Safari and installed web apps ignore window.print(), so on those we hand a
+ * real PDF to the share sheet (Print / Save to Files). Desktop prints the sheet.
+ */
+export async function printSet(set) {
+  const info = appMeta();
+
+  if (isIosLike()) {
+    try {
+      if (await sharePdf(set, info)) return 'shared';
+    } catch (error) {
+      if (error && error.name === 'AbortError') return 'cancelled';
+    }
+    return 'unsupported';
+  }
+
   renderPrintSheet(set);
   window.print();
+  return 'printed';
 }

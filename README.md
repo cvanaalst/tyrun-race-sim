@@ -37,7 +37,11 @@ override per segment; overrides show as a badge on the row.
 
 **Saved sets.** The **Save set** button in the totals bar snapshots the whole simulation — all 20
 times, the sub-totals, the target delta — and asks for a comment. Saved sets are listed in Settings,
-where each one prints as a one-page overview with every step's time, rate and comment.
+where each one can be printed as a one-page overview with every step's time, rate and comment.
+
+**Printing on iPhone.** iOS ignores `window.print()`, especially in an installed web app, so Print
+builds a real one-page PDF and hands it to the iOS share sheet — tap **Print** there, or **Save to
+Files** to keep it. On a desktop browser the normal print dialog opens with the same sheet.
 
 **Settings.** Target total (default `1:32:13`) entered on the same numeric pad as the race entries,
 race date (default 7 Feb 2027) with a countdown, rate visibility, per-segment overrides, saved sets
@@ -167,7 +171,7 @@ Pushing to `main` runs the tests, builds `dist/site` and publishes it with GitHu
 (`.github/workflows/pages.yml`). The Pages source must be set to **GitHub Actions**.
 
 Everything uses relative URLs so it works under `/tyrun-race-sim/`. The app is currently
-**1.02, build 2**, shown in Settings → About. Release a change by bumping `build` in `package.json`
+**1.02, build 3**, shown in Settings → About. Release a change by bumping `build` in `package.json`
 (and `version` for a feature release); the build stamps both into the page and names the
 service-worker cache from a hash of the assets, so clients pick the new shell up on the next launch.
 
@@ -185,6 +189,7 @@ src/maths.js          rate ↔ seconds conversions
 src/select.js         best/worst/average/latest/specific resolution
 src/state.js          state shape, validation, import/export, overrides
 src/persist.js        IndexedDB with localStorage fallback
+src/pdf.js            one-page PDF writer for the printable set (no dependencies)
 src/views/            list, totals, detail, settings, keypad, timepad, print, DOM helpers
 tests/                maths, selection, state, segments, acceptance
 tools/build.mjs       single-file build + dist/site + cache stamping
@@ -192,6 +197,6 @@ tools/dev-server.mjs  local server, LAN hint for the phone
 data/seed.json        the optional reference run
 ```
 
-No frameworks, no build step required to run, roughly 95 KB of HTML/CSS/JS.
+No frameworks, no build step required to run, roughly 106 KB of HTML/CSS/JS.
 
 Designed by CvA · Nov 2026.

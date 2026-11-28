@@ -226,7 +226,7 @@ export function renderSettings({ body, state, meta, onChange, toast, confirm }) 
       el('h3', { text: 'Saved sets' }),
       el('p', {
         class: 'quiet',
-        text: 'Save a set with the “Save set” button on the main screen. Print or delete them here.',
+        text: 'Save a set with the “Save set” button on the main screen. On iPhone, Print opens the share sheet — pick Print (or Save to Files) there.',
       }),
     ])
   );
@@ -240,9 +240,11 @@ export function renderSettings({ body, state, meta, onChange, toast, confirm }) 
   } else {
     for (const set of sets) {
       const printButton = el('button', { class: 'control', type: 'button' }, ['Print']);
-      printButton.addEventListener('click', () => {
-        printSet(set);
-        toast('Print sheet ready');
+      printButton.addEventListener('click', async () => {
+        const outcome = await printSet(set);
+        if (outcome === 'shared') toast('Set shared as PDF');
+        else if (outcome === 'printed') toast('Print dialog opened');
+        else if (outcome === 'unsupported') toast('Open this app in Safari, then Share → Print');
       });
       const deleteButton = el('button', { class: 'control danger', type: 'button' }, ['Delete']);
       deleteButton.addEventListener('click', async () => {
