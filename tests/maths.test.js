@@ -52,13 +52,23 @@ test('run pace and time stay in sync both ways', () => {
   assert.equal(secondsFromRateText(run, '6:40'), 240);
 });
 
-test('workout rates match the published splits', () => {
+test('workout rates are per minute', () => {
   assert.equal(rateFor(getSegment('bike'), 448).text, '10.7 kcal/min');
-  assert.equal(rateFor(getSegment('step-ups'), 561).text, '5.6 s/rep');
-  assert.equal(rateFor(getSegment('sandbag'), 724).text, '30.2 s/yoke');
-  assert.equal(rateFor(getSegment('sled-pull'), 523).text, '5.8 s/m');
+  assert.equal(rateFor(getSegment('sled-pull'), 523).text, '10.3 m/min');
+  assert.equal(rateFor(getSegment('step-ups'), 561).text, '10.7 reps/min');
+  assert.equal(rateFor(getSegment('sit-ups'), 402).text, '14.9 reps/min');
+  assert.equal(rateFor(getSegment('devil-press'), 896).text, '1.7 reps/min');
+  assert.equal(rateFor(getSegment('sandbag'), 724).text, '2.0 yokes/min');
   assert.equal(rateFor(getSegment('ski'), 345).text, '2:53/500m');
-  assert.equal(rateFor(getSegment('devil-press'), 896).text, '35.8 s/rep');
+});
+
+test('per-minute rates convert back to seconds', () => {
+  assert.equal(secondsFromRateText(getSegment('sled-pull'), '10.3'), 524);
+  assert.equal(secondsFromRateText(getSegment('step-ups'), '10.7'), 561);
+  assert.equal(secondsFromRateText(getSegment('sit-ups'), '15.0'), 400);
+  assert.equal(secondsFromRateText(getSegment('devil-press'), '1.7'), 882);
+  assert.equal(secondsFromRateText(getSegment('sandbag'), '2.0'), 720);
+  assert.equal(secondsFromRateText(getSegment('bike'), '10.7'), 449);
 });
 
 test('rate maths refuses zero, missing targets and nonsense', () => {

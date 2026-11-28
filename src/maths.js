@@ -25,11 +25,11 @@ export function rateFor(segment, seconds) {
     if (!text) return null;
     return { kind: 'clock', value: split, text: text + '/500m' };
   }
-  if (segment.rateUnit === 'kcal/min') {
-    const kcal = target / (value / 60);
-    const text = formatOneDecimal(kcal);
+  if (segment.rateUnit.indexOf('/min') !== -1) {
+    const perMinute = target / (value / 60);
+    const text = formatOneDecimal(perMinute);
     if (!text) return null;
-    return { kind: 'decimal', value: kcal, text: text + ' kcal/min' };
+    return { kind: 'decimal', value: perMinute, text: text + ' ' + segment.rateUnit };
   }
   const per = value / target;
   const text = formatOneDecimal(per);
@@ -47,7 +47,7 @@ export function secondsFromRate(segment, rate) {
   let seconds = null;
   if (segment.rateUnit === 'min/km') seconds = Math.round(value * 0.6);
   else if (segment.rateUnit === 's/500m') seconds = Math.round(value * (target / 500));
-  else if (segment.rateUnit === 'kcal/min') seconds = Math.round((target * 60) / value);
+  else if (segment.rateUnit.indexOf('/min') !== -1) seconds = Math.round((target * 60) / value);
   else seconds = Math.round(value * target);
 
   if (!Number.isFinite(seconds) || seconds < 1) return null;

@@ -62,22 +62,28 @@ export function resolveSegment(segmentId, state) {
   let mode = overrideMode || globalMode;
   let entryId = override && typeof override === 'object' ? override.entryId || null : null;
   let seconds = null;
+  let entry = null;
 
   if (entries.length) {
     if (mode === 'specific') {
-      const entry = entries.find((candidate) => candidate.id === entryId);
-      if (entry) {
-        seconds = entry.seconds;
+      const found = entries.find((candidate) => candidate.id === entryId);
+      if (found) {
+        seconds = found.seconds;
+        entry = found;
       } else {
         mode = globalMode;
         entryId = null;
         const chosen = pick(entries, globalMode);
         seconds = chosen ? chosen.seconds : null;
+        entry = chosen ? chosen.entry : null;
       }
     } else {
       const chosen = pick(entries, mode);
       seconds = chosen ? chosen.seconds : null;
-      if (chosen) entryId = chosen.entryId;
+      if (chosen) {
+        entryId = chosen.entryId;
+        entry = chosen.entry;
+      }
     }
   } else {
     entryId = null;
@@ -89,6 +95,7 @@ export function resolveSegment(segmentId, state) {
     seconds,
     mode,
     entryId,
+    entry,
     override,
     rate: seconds === null ? null : rateFor(segment, seconds),
   };

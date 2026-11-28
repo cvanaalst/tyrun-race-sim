@@ -19,14 +19,17 @@ function buildDate(date = new Date()) {
 
 async function stampVersion(html) {
   let version = '0.0.0';
+  let build = '1';
   try {
     const pkg = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8'));
     version = pkg.version || version;
+    build = String(pkg.build || build);
   } catch (error) {
     void error;
   }
   return html
-    .replace('<meta name="app-version" content="dev" />', '<meta name="app-version" content="' + version + '+dev" />')
+    .replace('<meta name="app-version" content="dev" />', '<meta name="app-version" content="' + version + '" />')
+    .replace('<meta name="app-build" content="dev" />', '<meta name="app-build" content="' + build + '" />')
     .replace('<meta name="app-build-date" content="unknown" />', '<meta name="app-build-date" content="' + buildDate() + '" />');
 }
 

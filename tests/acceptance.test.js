@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   addEntry,
   applyReference,
+  createSet,
   deleteEntry,
   emptyState,
   parseReference,
@@ -158,4 +159,28 @@ test('acceptance 7: modes and overrides keep the sub-totals honest', () => {
     );
     assert.equal(variant.complete, true);
   }
+});
+
+test('acceptance 8: a saved set is a printable 20-step snapshot', () => {
+  let state = applyReference(emptyState(), parseReference(seedText));
+  state = createSet(state, 'race plan A');
+  const set = state.sets[0];
+
+  assert.equal(set.segments.length, 20);
+  assert.equal(new Set(set.segments.map((row) => row.segmentId)).size, 20);
+  assert.equal(set.total, 5541);
+  assert.equal(set.byKind.run + set.byKind.workout + set.byKind.transition, set.total);
+  assert.equal(set.segments.every((row) => row.comment.length > 0), true);
+  assert.equal(
+    set.segments
+      .filter((row) => getSegment(row.segmentId).kind !== 'transition')
+      .every((row) => row.rateText.length > 0),
+    true
+  );
+  assert.equal(
+    set.segments
+      .filter((row) => getSegment(row.segmentId).kind === 'transition')
+      .every((row) => row.rateText === ''),
+    true
+  );
 });

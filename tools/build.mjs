@@ -25,6 +25,8 @@ const MODULES = [
   'src/views/list.js',
   'src/views/totals.js',
   'src/views/detail.js',
+  'src/views/timepad.js',
+  'src/views/print.js',
   'src/views/settings.js',
   'src/main.js',
 ];
@@ -133,6 +135,7 @@ async function build() {
   const seed = JSON.parse(await readFile(join(ROOT, 'data', 'seed.json'), 'utf8'));
   const packageJson = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8'));
   const release = packageJson.version || '0.0.0';
+  const buildNumber = String(packageJson.build || 1);
 
   const sources = new Map();
   for (const name of MODULES) {
@@ -178,11 +181,13 @@ async function build() {
     'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
 
   const version = await assetVersion(release);
-  const versionTag = '<meta name="app-version" content="' + release + '+' + version + '" />';
+  const versionTag = '<meta name="app-version" content="' + release + '" />';
+  const buildTag = '<meta name="app-build" content="' + buildNumber + '" />';
   const dateTag = '<meta name="app-build-date" content="' + buildDate() + '" />';
 
   const siteHtml = html
     .replace('<meta name="app-version" content="dev" />', versionTag)
+    .replace('<meta name="app-build" content="dev" />', buildTag)
     .replace('<meta name="app-build-date" content="unknown" />', dateTag);
 
   const output = siteHtml
@@ -225,7 +230,9 @@ async function build() {
   }
 
   console.log('built ' + OUT_FILE + ' (' + (Buffer.byteLength(output) / 1024).toFixed(1) + ' KB, single file)');
-  console.log('built ' + SITE_DIR + ' (version ' + release + ', cache tyrun-' + version + ')');
+  console.log(
+    'built ' + SITE_DIR + ' (version ' + release + ', build ' + buildNumber + ', cache tyrun-' + version + ')'
+  );
   console.log('code bundle ' + kb + ' KB of the 150 KB budget');
 }
 

@@ -41,6 +41,13 @@ test('targets and rate units match the published standards', () => {
   assert.equal(getSegment('to-finish').name, 'ToFinish');
   assert.equal(getSegment('nope'), null);
 
+  assert.equal(getSegment('sled-pull').rateUnit, 'm/min');
+  assert.equal(getSegment('step-ups').rateUnit, 'reps/min');
+  assert.equal(getSegment('sit-ups').rateUnit, 'reps/min');
+  assert.equal(getSegment('devil-press').rateUnit, 'reps/min');
+  assert.equal(getSegment('sandbag').rateUnit, 'yokes/min');
+  assert.equal(getSegment('bike').rateUnit, 'kcal/min');
+
   for (const segment of SEGMENTS) {
     if (segment.kind === 'transition') {
       assert.equal(segment.target, null);

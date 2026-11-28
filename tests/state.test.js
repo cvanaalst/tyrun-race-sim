@@ -5,7 +5,9 @@ import { readFile } from 'node:fs/promises';
 import {
   addEntry,
   applyReference,
+  createSet,
   deleteEntry,
+  deleteSet,
   emptyState,
   normalizeState,
   parseReference,
@@ -146,7 +148,7 @@ test('the reference run is 20 entries totalling 5541 seconds', () => {
   assert.equal(resolved.total, 5541);
   assert.equal(resolved.filled, 20);
   assert.equal(resolved.byKind.run + resolved.byKind.workout + resolved.byKind.transition, 5541);
-  assert.deepEqual(stateSummary(state), { entries: 20, segments: 20, overrides: 0 });
+  assert.deepEqual(stateSummary(state), { entries: 20, segments: 20, overrides: 0, sets: 0 });
 });
 
 test('reference entries carry the bib comment and the November date', () => {
@@ -160,4 +162,86 @@ test('a broken reference file is rejected', () => {
   assert.throws(() => parseReference({ hello: 1 }), /no entries/);
   assert.throws(() => parseReference({ entries: [] }), /empty/);
   assert.throws(() => parseReference({ entries: [{ segmentId: 'nope', seconds: 5 }] }), /not a TYRUN segment/);
+});
+
+test('theme defaults to system and is validated', () => {
+  const state = emptyState();
+  assert.equal(state.settings.theme, 'system');
+  assert.equal(setSetting(state, 'theme', 'dark').settings.theme, 'dark');
+  assert.throws(() => setSetting(state, 'theme', 'sepia'), /Unknown theme/);
+  assert.equal(normalizeState({ settings: { theme: 'light' } }).settings.theme, 'light');
+  assert.throws(
+    () => stateFromText(JSON.stringify({ settings: { theme: 'sepia' }, entries: [] })),
+    /theme/
+  );
+});
+
+test('saving a set needs all 20 segments', () => {
+  assert.throws(() => createSet(emptyState()), /all 20 segments/);
+});
+
+test('a saved set captures 20 steps, totals and a comment', () => {
+  let state = applyReference(emptyState(), parseReference(seedText));
+  state = addEntry(state, {
+    segmentId: 'row',
+    seconds: 379,
+    savedAt: '2026-11-29T10:00:00+01:00',
+  });
+  const saved = createSet(state, '  first sim  ');
+  assert.equal(saved.sets.length, 1);
+
+  const set = saved.sets[0];
+  assert.equal(set.segments.length, 20);
+  assert.equal(set.total, 5541);
+  assert.equal(set.comment, '  first sim  ');
+  assert.equal(set.mode, 'best');
+  assert.equal(set.byKind.run + set.byKind.workout + set.byKind.transition, 5541);
+  assert.equal(set.byKind.run, 1031);
+
+  const row = set.segments.find((candidate) => candidate.segmentId === 'row');
+  assert.equal(row.seconds, 378);
+  assert.equal(row.rateText, '3:09/500m');
+  assert.equal(row.comment.indexOf('reference:') === 0, true);
+});
+
+test('sets can be listed and deleted', () => {
+  let state = applyReference(emptyState(), parseReference(seedText));
+  state = createSet(state, 'one');
+  state = createSet(state, 'two');
+  assert.equal(state.sets.length, 2);
+  assert.equal(state.sets[0].comment, 'two');
+
+  state = deleteSet(state, state.sets[0].id);
+  assert.equal(state.sets.length, 1);
+  assert.equal(state.sets[0].comment, 'one');
+});
+
+test('importing a set recomputes totals from its segments', () => {
+  let state = applyReference(emptyState(), parseReference(seedText));
+  state = createSet(state, 'tampered');
+  const raw = JSON.parse(stateToText(state));
+  raw.sets[0].total = 1;
+  raw.sets[0].byKind = { run: 0, workout: 0, transition: 0 };
+
+  const restored = normalizeState(raw);
+  assert.equal(restored.sets[0].total, 5541);
+  assert.equal(restored.sets[0].byKind.run, 1031);
+  assert.equal(restored.sets[0].byKind.workout, 4277);
+});
+
+test('a set without all 20 segments is rejected', () => {
+  const bad = { sets: [{ segments: [{ segmentId: 'row', seconds: 378 }] }] };
+  assert.throws(() => stateFromText(JSON.stringify(bad)), /all 20 segments/);
+  assert.equal(normalizeState(bad).sets.length, 0);
+});
+
+test('sets survive an export and import', () => {
+  let state = applyReference(emptyState(), parseReference(seedText));
+  state = setSetting(state, 'theme', 'light');
+  state = createSet(state, 'keep me');
+  const restored = stateFromText(stateToText(state));
+  assert.equal(restored.sets.length, 1);
+  assert.equal(restored.sets[0].comment, 'keep me');
+  assert.equal(restored.sets[0].total, 5541);
+  assert.equal(restored.settings.theme, 'light');
 });

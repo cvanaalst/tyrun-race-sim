@@ -1,11 +1,12 @@
-import { DEFAULT_TARGET_SECONDS, isSegmentId, RACE_DATE } from './segments.js';
-import { GLOBAL_MODES } from './select.js';
+import { DEFAULT_TARGET_SECONDS, getSegment, isSegmentId, RACE_DATE } from './segments.js';
+import { GLOBAL_MODES, resolve } from './select.js';
 import { parseLocalDate } from './format.js';
 
-export const STATE_VERSION = 1;
+export const STATE_VERSION = 2;
 export const MAX_SECONDS = 21600;
 export const MAX_TARGET_SECONDS = 86400;
 export const MAX_COMMENT = 200;
+export const THEMES = ['system', 'light', 'dark'];
 
 export function emptyState() {
   return {
@@ -15,9 +16,11 @@ export function emptyState() {
       raceDate: RACE_DATE,
       showRates: true,
       selectionMode: 'best',
+      theme: 'system',
     },
     overrides: {},
     entries: [],
+    sets: [],
   };
 }
 
@@ -113,6 +116,9 @@ export function setSetting(state, key, value) {
   } else if (key === 'selectionMode') {
     if (!GLOBAL_MODES.includes(value)) throw new Error('Unknown selection mode.');
     settings.selectionMode = value;
+  } else if (key === 'theme') {
+    if (!THEMES.includes(value)) throw new Error('Unknown theme.');
+    settings.theme = value;
   } else {
     throw new Error('Unknown setting: ' + key);
   }
@@ -143,6 +149,13 @@ export function normalizeState(raw, options = {}) {
 
   if (typeof settings.showRates === 'boolean') state.settings.showRates = settings.showRates;
   else if (settings.showRates !== undefined && strict) throw new Error('showRates must be true or false.');
+
+  if (settings.theme !== undefined) {
+    if (THEMES.includes(settings.theme)) state.settings.theme = settings.theme;
+    else if (strict) throw new Error('theme must be system, light or dark.');
+  } else if (source.theme !== undefined && THEMES.includes(source.theme)) {
+    state.settings.theme = source.theme;
+  }
 
   if (settings.selectionMode !== undefined) {
     if (GLOBAL_MODES.includes(settings.selectionMode)) {
@@ -227,7 +240,118 @@ export function normalizeState(raw, options = {}) {
 
   state.entries = entries;
   state.overrides = overrides;
+  state.sets = normalizeSets(source.sets, strict);
   return state;
+}
+
+function normalizeSets(source, strict) {
+  if (source === undefined || source === null) return [];
+  if (!Array.isArray(source)) {
+    if (strict) throw new Error('sets must be a list.');
+    return [];
+  }
+
+  const sets = [];
+  const seen = new Set();
+  source.forEach((candidate, index) => {
+    const label = 'Set ' + (index + 1);
+    if (!candidate || typeof candidate !== 'object') {
+      if (strict) throw new Error(label + ' is not an object.');
+      return;
+    }
+    if (!Array.isArray(candidate.segments) || candidate.segments.length !== 20) {
+      if (strict) throw new Error(label + ' must contain all 20 segments.');
+      return;
+    }
+    const rows = [];
+    const ids = new Set();
+    for (const row of candidate.segments) {
+      if (!row || typeof row !== 'object' || !isSegmentId(row.segmentId)) {
+        if (strict) throw new Error(label + ' has a segment that is not a TYRUN segment.');
+        return;
+      }
+      if (ids.has(row.segmentId)) {
+        if (strict) throw new Error(label + ' repeats a segment.');
+        return;
+      }
+      ids.add(row.segmentId);
+      const seconds = Number(row.seconds);
+      if (!Number.isInteger(seconds) || seconds < 1 || seconds > MAX_SECONDS) {
+        if (strict) throw new Error(label + ' has a time outside 1 s to 6 h.');
+        return;
+      }
+      rows.push({
+        segmentId: row.segmentId,
+        seconds,
+        rateText: typeof row.rateText === 'string' ? row.rateText : '',
+        comment: typeof row.comment === 'string' ? row.comment.slice(0, MAX_COMMENT) : '',
+      });
+    }
+
+    let savedAt = candidate.savedAt;
+    if (typeof savedAt !== 'string' || Number.isNaN(Date.parse(savedAt))) {
+      if (strict) throw new Error(label + ' has an invalid savedAt date.');
+      savedAt = new Date().toISOString();
+    }
+    const comment = typeof candidate.comment === 'string' ? candidate.comment.slice(0, MAX_COMMENT) : '';
+    const targetSeconds = Number(candidate.targetSeconds);
+    let id = typeof candidate.id === 'string' && candidate.id ? candidate.id : makeId('set');
+    if (seen.has(id)) id = makeId('set');
+    seen.add(id);
+
+    const byKind = { run: 0, workout: 0, transition: 0 };
+    let total = 0;
+    for (const row of rows) {
+      total += row.seconds;
+      byKind[getSegment(row.segmentId).kind] += row.seconds;
+    }
+
+    sets.push({
+      id,
+      savedAt,
+      comment,
+      mode: GLOBAL_MODES.includes(candidate.mode) ? candidate.mode : 'best',
+      targetSeconds:
+        Number.isInteger(targetSeconds) && targetSeconds >= 1 && targetSeconds <= MAX_TARGET_SECONDS
+          ? targetSeconds
+          : DEFAULT_TARGET_SECONDS,
+      total,
+      byKind,
+      segments: rows,
+    });
+  });
+
+  sets.sort((a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime());
+  return sets;
+}
+
+export function createSet(state, comment = '') {
+  const resolved = resolve(state);
+  if (!resolved.complete) throw new Error('Fill all 20 segments before saving a set.');
+
+  const segments = resolved.perSegment.map((row) => ({
+    segmentId: row.segment.id,
+    seconds: row.seconds,
+    rateText: row.rate ? row.rate.text : '',
+    comment: row.entry && row.entry.comment ? row.entry.comment : '',
+  }));
+
+  const set = {
+    id: makeId('set'),
+    savedAt: new Date().toISOString(),
+    comment: String(comment || '').slice(0, MAX_COMMENT),
+    mode: state.settings.selectionMode,
+    targetSeconds: state.settings.targetSeconds,
+    total: resolved.total,
+    byKind: { ...resolved.byKind },
+    segments,
+  };
+
+  return { ...state, sets: [set].concat(state.sets || []) };
+}
+
+export function deleteSet(state, setId) {
+  return { ...state, sets: (state.sets || []).filter((set) => set.id !== setId) };
 }
 
 export function stateToText(state) {
@@ -290,5 +414,6 @@ export function stateSummary(state) {
     entries: state.entries.length,
     segments: segments.size,
     overrides: Object.keys(state.overrides || {}).length,
+    sets: (state.sets || []).length,
   };
 }

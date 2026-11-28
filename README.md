@@ -20,12 +20,12 @@ reference run is available as an optional one-tap import in Settings.
 ## What it does
 
 **Simulator (home).** All 20 segments in race order with the standard, the time in use and, when
-rates are on, the implied rate (`6:40/km`, `5.6 s/rep`, `3:09/500m`). A sticky bar carries the
+rates are on, the implied rate (`6:40/km`, `10.7 reps/min`, `3:09/500m`). A sticky bar carries the
 total, the three sub-totals and the delta against your target — hidden until all 20 segments have a
 time, so it can never compare against a half-filled race.
 
 **Segment detail.** Enter a time (`mm:ss` or `h:mm:ss`) *or* the rate for that segment (pace, split,
-kcal/min, s/rep, s/m, s/yoke). The two fields stay in sync while you type: one source of truth is
+kcal/min, reps/min, m/min, yokes/min). The two fields stay in sync while you type: one source of truth is
 the number of seconds, and the rate is always derived. Every save records a history entry with an
 optional comment.
 
@@ -35,8 +35,13 @@ with confirmation.
 **Five selection modes.** Best, Worst, Average, Latest, and a Specific entry. Set globally, or
 override per segment; overrides show as a badge on the row.
 
-**Settings.** Target total (default `1:32:13`), race date (default 7 Feb 2027) with a countdown,
-rate visibility, per-segment overrides, JSON export/import, load-reference and reset.
+**Saved sets.** Save the whole simulation — all 20 times, the sub-totals, the target delta and a
+comment — as a dated snapshot, then print a one-page overview with every step's time, rate and
+comment. Saved sets live in Settings next to export/import.
+
+**Settings.** Target total (default `1:32:13`) entered on the same numeric pad as the race entries,
+race date (default 7 Feb 2027) with a countdown, rate visibility, per-segment overrides, appearance
+(System / Light / Dark), JSON export/import, load-reference, reset, and the app version and build.
 
 ## The race
 
@@ -45,22 +50,22 @@ rate visibility, per-segment overrides, JSON export/import, load-reference and r
 | 1 | 1st run | run | 600 m | min/km |
 | 2 | To W1 | transition | — | seconds |
 | 3 | ECHO BIKE | workout | 80 kcal | kcal/min |
-| 4 | SEATED SLED PULL | workout | 90 m (6 × 15 m) | s/m |
+| 4 | SEATED SLED PULL | workout | 90 m (6 × 15 m) | m/min |
 | 5 | To R2 | transition | — | seconds |
 | 6 | 2nd run | run | 600 m | min/km |
 | 7 | To W3 | transition | — | seconds |
-| 8 | WEIGHTED STEP UPS | workout | 100 reps, 2 × 10 kg, 20" box | s/rep |
-| 9 | MEDBALL AB MAT SIT UPS | workout | 100 reps, 6 kg | s/rep |
+| 8 | WEIGHTED STEP UPS | workout | 100 reps, 2 × 10 kg, 20" box | reps/min |
+| 9 | MEDBALL AB MAT SIT UPS | workout | 100 reps, 6 kg | reps/min |
 | 10 | To R3 | transition | — | seconds |
 | 11 | 3rd run | run | 600 m | min/km |
 | 12 | To W5 | transition | — | seconds |
 | 13 | ROW | workout | 1,000 m | s/500m |
-| 14 | DEVIL PRESS | workout | 100 m course, 25 reps, 2 × 10 kg | s/rep |
+| 14 | DEVIL PRESS | workout | 100 m course, 25 reps, 2 × 10 kg | reps/min |
 | 15 | To R4 | transition | — | seconds |
 | 16 | 4th run | run | 600 m | min/km |
 | 17 | To W7 | transition | — | seconds |
 | 18 | SKI | workout | 1,000 m | s/500m |
-| 19 | SANDBAG CARRY OVER THE YOKE | workout | 100 m, 24 yokes, 50 kg | s/yoke |
+| 19 | SANDBAG CARRY OVER THE YOKE | workout | 100 m, 24 yokes, 50 kg | yokes/min |
 | 20 | ToFinish | transition | — | seconds |
 
 `src/segments.js` is the authority for ids, names, targets and units.
@@ -74,8 +79,7 @@ segment's target, so the two can never disagree.
 |---|---|---|---|
 | Runs | `m:ss/km` | `pace = seconds / 0.6` | `round(pace × 0.6)` |
 | Row, ski | `m:ss/500m` | `split = seconds / (target / 500)` | `round(split × target / 500)` |
-| Bike | `kcal/min` | `target / (seconds / 60)`, 1 dp | `round(target × 60 / rate)` |
-| Sled, reps, yokes | unit from the table | `seconds / target`, 1 dp | `round(rate × target)` |
+| Bike, sled, reps, yokes | the `/min` unit from the table | `target / (seconds / 60)`, 1 dp | `round(target × 60 / rate)` |
 
 Average of a segment's entries is `round(sum / count)` seconds, and the total is always the sum of
 the 20 selected values. Running + Workouts + Transitions add back to it exactly.
@@ -84,13 +88,26 @@ the 20 selected values. Running + Workouts + Transitions add back to it exactly.
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "settings": {
     "targetSeconds": 5533,
     "raceDate": "2027-02-07",
     "showRates": true,
-    "selectionMode": "best"
+    "selectionMode": "best",
+    "theme": "system"
   },
+  "sets": [
+    {
+      "id": "…",
+      "savedAt": "2026-11-28T13:20:00+01:00",
+      "comment": "race plan A",
+      "mode": "best",
+      "targetSeconds": 5533,
+      "total": 5541,
+      "byKind": { "run": 1031, "workout": 4277, "transition": 233 },
+      "segments": [{ "segmentId": "row", "seconds": 378, "rateText": "3:09/500m", "comment": "reference" }]
+    }
+  ],
   "overrides": { "bike": "average", "row": { "mode": "specific", "entryId": "…" } },
   "entries": [
     {
@@ -106,7 +123,8 @@ the 20 selected values. Running + Workouts + Transitions add back to it exactly.
 
 - Stored in IndexedDB (`tyrun` → `state` → `current`), with a `localStorage` fallback.
 - Import is validated: unknown segments, non-integer times outside 1 s–6 h, comments over 200
-  characters, bad modes and bad dates are all rejected with a reason. Nothing is partially applied.
+  characters, bad modes, bad dates and sets without exactly 20 steps are all rejected with a reason.
+  Nothing is partially applied. A set's totals are recomputed from its own steps, never trusted.
 - Entries are valid from 1 second to 6 hours. A zero-second split is refused — it would break every
   rate and quietly win "best".
 
@@ -147,9 +165,10 @@ Screen need the hosted or served version.
 Pushing to `main` runs the tests, builds `dist/site` and publishes it with GitHub Pages
 (`.github/workflows/pages.yml`). The Pages source must be set to **GitHub Actions**.
 
-Everything uses relative URLs so it works under `/tyrun-race-sim/`. Release a change by bumping
-`version` in `package.json` — the build stamps the service-worker cache name from a hash of the
-assets, so clients pick the new shell up on the next launch.
+Everything uses relative URLs so it works under `/tyrun-race-sim/`. The app is currently
+**1.01, build 1**, shown in Settings → About. Release a change by bumping `build` in `package.json`
+(and `version` for a feature release); the build stamps both into the page and names the
+service-worker cache from a hash of the assets, so clients pick the new shell up on the next launch.
 
 ## Backup
 
@@ -165,11 +184,13 @@ src/maths.js          rate ↔ seconds conversions
 src/select.js         best/worst/average/latest/specific resolution
 src/state.js          state shape, validation, import/export, overrides
 src/persist.js        IndexedDB with localStorage fallback
-src/views/            list, totals, detail, settings, keypad, DOM helpers
+src/views/            list, totals, detail, settings, keypad, timepad, print, DOM helpers
 tests/                maths, selection, state, segments, acceptance
 tools/build.mjs       single-file build + dist/site + cache stamping
 tools/dev-server.mjs  local server, LAN hint for the phone
 data/seed.json        the optional reference run
 ```
 
-No frameworks, no build step required to run, roughly 75 KB of HTML/CSS/JS.
+No frameworks, no build step required to run, roughly 95 KB of HTML/CSS/JS.
+
+Designed by CvA · Nov 2026.

@@ -6,6 +6,7 @@ import { renderList } from './views/list.js';
 import { renderTotals } from './views/totals.js';
 import { renderDetail } from './views/detail.js';
 import { renderSettings } from './views/settings.js';
+import { isTimePadOpen } from './views/timepad.js';
 
 const dom = {
   countdown: document.getElementById('countdown'),
@@ -34,6 +35,32 @@ let openSegmentId = null;
 let settingsOpen = false;
 let toastTimer = null;
 let confirmResolver = null;
+let meta = { version: 'dev', build: 'dev', built: 'unknown' };
+
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+function metaContent(name, fallback) {
+  const tag = document.querySelector('meta[name="' + name + '"]');
+  return tag && tag.getAttribute('content') ? tag.getAttribute('content') : fallback;
+}
+
+function applyTheme(mode) {
+  const resolved = mode === 'light' || mode === 'dark' ? mode : darkQuery.matches ? 'dark' : 'light';
+  const root = document.documentElement;
+  root.setAttribute('data-theme', resolved);
+  root.setAttribute('data-theme-mode', mode);
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.setAttribute('content', resolved === 'dark' ? '#0b0d12' : '#eef2f8');
+  try {
+    localStorage.setItem('tyrun.theme', mode);
+  } catch (error) {
+    void error;
+  }
+}
+
+darkQuery.addEventListener('change', () => {
+  if (state.settings.theme === 'system') applyTheme('system');
+});
 
 function showToast(message) {
   if (!message) return;
@@ -75,6 +102,7 @@ function commit(nextState, message) {
 
 function render() {
   const resolved = resolve(state);
+  applyTheme(state.settings.theme);
   dom.countdown.textContent = countdownLabel(state.settings.raceDate);
   renderList(dom.list, resolved, state.settings, openDetail);
   renderTotals(dom.totals, resolved, state.settings);
@@ -102,6 +130,7 @@ function render() {
     renderSettings({
       body: dom.settingsBody,
       state,
+      meta,
       onChange: commit,
       toast: showToast,
       confirm: askConfirm,
@@ -154,12 +183,12 @@ function closeSettings() {
 }
 
 function stampBuildInfo() {
-  const versionMeta = document.querySelector('meta[name="app-version"]');
-  const dateMeta = document.querySelector('meta[name="app-build-date"]');
-  const version = versionMeta ? versionMeta.getAttribute('content') : 'dev';
-  const built = dateMeta ? dateMeta.getAttribute('content') : 'unknown';
-  dom.buildInfo.textContent =
-    'TYRUN Race Sim ' + version + ' · built ' + built + ' · data stays on this device';
+  meta = {
+    version: metaContent('app-version', 'dev'),
+    build: metaContent('app-build', 'dev'),
+    built: metaContent('app-build-date', 'unknown'),
+  };
+  dom.buildInfo.textContent = 'Data stays on this device · exported JSON is your only backup';
 }
 
 function registerServiceWorker() {
@@ -199,6 +228,7 @@ function wire() {
 
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
+    if (isTimePadOpen()) return;
     if (!dom.confirm.hidden) {
       closeConfirm(false);
       return;
@@ -219,9 +249,9 @@ async function boot() {
     state = emptyState();
   }
   saveState(state);
+  stampBuildInfo();
   wire();
   render();
-  stampBuildInfo();
   registerServiceWorker();
 }
 

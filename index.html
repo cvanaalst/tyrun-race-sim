@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
 <title>TYRUN Race Sim</title>
 <meta name="description" content="Simulate and log your 20 TYRUN race splits. Offline, installable, no account." />
 <meta name="theme-color" content="#0b0d12" />
@@ -11,7 +11,20 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="TYRUN" />
 <meta name="app-version" content="dev" />
+<meta name="app-build" content="dev" />
 <meta name="app-build-date" content="unknown" />
+<script>
+  (function () {
+    try {
+      var mode = localStorage.getItem('tyrun.theme') || 'system';
+      var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme-mode', mode);
+    } catch (error) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  })();
+</script>
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="apple-touch-icon" href="icons/icon-180.png" />
 <link rel="icon" href="icons/icon-192.png" />
@@ -71,6 +84,21 @@
   <div class="panel-body" id="settings-body"></div>
   <p class="build-info" id="build-info"></p>
 </section>
+
+<section id="print-sheet" aria-hidden="true"></section>
+
+<div id="timepad" class="overlay" hidden>
+  <div class="overlay-card timepad-card" role="dialog" aria-modal="true" aria-labelledby="timepad-title">
+    <h2 id="timepad-title">Target total</h2>
+    <p class="quiet" id="timepad-hint">Enter m:ss or h:mm:ss</p>
+    <div class="timepad-value" id="timepad-value">0:00</div>
+    <div class="keypad" id="timepad-keys"></div>
+    <div class="overlay-actions">
+      <button id="timepad-cancel" class="control" type="button">Cancel</button>
+      <button id="timepad-save" class="control primary" type="button">Save</button>
+    </div>
+  </div>
+</div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 

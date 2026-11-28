@@ -1,9 +1,11 @@
 import { clear, el } from './dom.js';
-import { countdownLabel, formatDateTime, formatTime, parseTime } from '../format.js';
+import { countdownLabel, formatDateTime, formatDelta, formatTime } from '../format.js';
 import { GLOBAL_MODES, MODE_LABELS } from '../select.js';
 import { SEGMENTS } from '../segments.js';
 import {
   applyReference,
+  createSet,
+  deleteSet,
   emptyState,
   parseReference,
   setOverride,
@@ -11,7 +13,17 @@ import {
   stateFromText,
   stateSummary,
   stateToText,
+  THEMES,
 } from '../state.js';
+import { askForTime } from './timepad.js';
+import { printSet } from './print.js';
+
+const THEME_LABELS = { system: 'System', light: 'Light', dark: 'Dark' };
+const THEME_HINTS = {
+  system: 'Follow the iPhone appearance',
+  light: 'Always light',
+  dark: 'Always dark',
+};
 
 const MODE_HINTS = {
   best: 'Fastest entry in each segment',
@@ -38,7 +50,11 @@ function overrideValue(override) {
   return override.mode === 'specific' ? 'entry:' + override.entryId : override.mode;
 }
 
-export function renderSettings({ body, state, onChange, toast, confirm }) {
+function aboutRow(label, value) {
+  return el('div', { class: 'about-row' }, [el('span', { text: label }), el('b', { text: value })]);
+}
+
+export function renderSettings({ body, state, meta, onChange, toast, confirm }) {
   clear(body);
   const summary = stateSummary(state);
 
@@ -52,24 +68,28 @@ export function renderSettings({ body, state, onChange, toast, confirm }) {
         ' across ' +
         summary.segments +
         ' of 20 segments' +
-        (summary.overrides ? ' · ' + summary.overrides + ' override' + (summary.overrides === 1 ? '' : 's') : ''),
+        (summary.overrides ? ' · ' + summary.overrides + ' override' + (summary.overrides === 1 ? '' : 's') : '') +
+        (summary.sets ? ' · ' + summary.sets + ' saved set' + (summary.sets === 1 ? '' : 's') : ''),
     })
   );
 
-  const targetInput = el('input', {
-    id: 'set-target',
-    type: 'text',
-    inputmode: 'numeric',
-    value: formatTime(state.settings.targetSeconds),
-    'aria-label': 'Target total time',
-  });
-  targetInput.addEventListener('change', () => {
-    const seconds = parseTime(targetInput.value);
-    if (seconds === null || seconds < 1) {
-      toast('Enter the target as m:ss or h:mm:ss.');
-      targetInput.value = formatTime(state.settings.targetSeconds);
-      return;
-    }
+  const targetButton = el(
+    'button',
+    {
+      class: 'setting-value',
+      type: 'button',
+      id: 'set-target',
+      'aria-label': 'Target total time, ' + formatTime(state.settings.targetSeconds),
+    },
+    [formatTime(state.settings.targetSeconds)]
+  );
+  targetButton.addEventListener('click', async () => {
+    const seconds = await askForTime({
+      title: 'Target total',
+      hint: 'Enter m:ss or h:mm:ss',
+      seconds: state.settings.targetSeconds,
+    });
+    if (seconds === null) return;
     try {
       onChange(setSetting(state, 'targetSeconds', seconds), 'Target updated');
     } catch (error) {
@@ -95,14 +115,13 @@ export function renderSettings({ body, state, onChange, toast, confirm }) {
   body.appendChild(
     el('section', { class: 'settings-group' }, [
       el('h3', { text: 'Race' }),
-      el('label', { class: 'setting-row' }, [el('span', { text: 'Target total' }), targetInput]),
+      el('div', { class: 'setting-row' }, [el('span', { text: 'Target total' }), targetButton]),
       el('label', { class: 'setting-row' }, [el('span', { text: 'Race date' }), dateInput]),
       el('p', {
         class: 'quiet',
         text:
           countdownLabel(state.settings.raceDate) +
-          ' to go' +
-          ' · delta shows once all 20 segments have a time',
+          ' to go · delta shows once all 20 segments have a time',
       }),
     ])
   );
@@ -126,7 +145,12 @@ export function renderSettings({ body, state, onChange, toast, confirm }) {
       checked: state.settings.selectionMode === mode,
     });
     input.addEventListener('change', () => {
-      if (input.checked) onChange(setSetting(state, 'selectionMode', mode), 'Using ' + MODE_LABELS[mode].toLowerCase());
+      if (input.checked) {
+        onChange(
+          setSetting(state, 'selectionMode', mode),
+          'Using ' + MODE_LABELS[mode].toLowerCase()
+        );
+      }
     });
     modeList.appendChild(
       el('label', { class: 'mode-option' }, [
@@ -198,6 +222,117 @@ export function renderSettings({ body, state, onChange, toast, confirm }) {
     ])
   );
 
+  const setComment = el('input', {
+    class: 'comment',
+    type: 'text',
+    maxlength: '200',
+    placeholder: 'Comment for this set (optional)',
+    'aria-label': 'Comment for this set',
+  });
+  const saveSetButton = el('button', { class: 'control primary', type: 'button' }, [
+    'Save current set',
+  ]);
+  saveSetButton.addEventListener('click', () => {
+    try {
+      const next = createSet(state, setComment.value.trim());
+      onChange(next, 'Set saved');
+    } catch (error) {
+      toast(error.message);
+    }
+  });
+
+  const setsEditor = el('div', { class: 'set-editor' }, [
+    setComment,
+    saveSetButton,
+    el('p', {
+      class: 'quiet',
+      text: 'Saves the 20 simulated times, the sub-totals and a comment. Needs all 20 filled.',
+    }),
+  ]);
+  body.appendChild(
+    el('section', { class: 'settings-group' }, [
+      el('h3', { text: 'Saved sets' }),
+      setsEditor,
+    ])
+  );
+
+  const sets = state.sets || [];
+  const setsList = el('ul', { class: 'set-list' });
+  if (!sets.length) {
+    body.appendChild(
+      el('p', { class: 'empty-note', text: 'No sets saved yet. Fill all 20 segments, then save.' })
+    );
+  } else {
+    for (const set of sets) {
+      const printButton = el('button', { class: 'control', type: 'button' }, ['Print']);
+      printButton.addEventListener('click', () => {
+        printSet(set);
+        toast('Print sheet ready');
+      });
+      const deleteButton = el('button', { class: 'control danger', type: 'button' }, ['Delete']);
+      deleteButton.addEventListener('click', async () => {
+        const ok = await confirm({
+          title: 'Delete this set?',
+          body: formatDateTime(set.savedAt) + ' · ' + formatTime(set.total) + ' will be removed.',
+          confirmLabel: 'Delete',
+        });
+        if (!ok) return;
+        onChange(deleteSet(state, set.id), 'Set deleted');
+      });
+
+      setsList.appendChild(
+        el('li', { class: 'set-item' }, [
+          el('div', { class: 'set-head' }, [
+            el('span', { class: 'set-title', text: formatDateTime(set.savedAt) }),
+            el('span', { class: 'set-total', text: formatTime(set.total) }),
+          ]),
+          el('div', {
+            class: 'set-comment',
+            text:
+              (set.comment || 'No comment') +
+              ' · ' +
+              formatTime(set.byKind.run) +
+              ' run · ' +
+              formatTime(set.byKind.workout) +
+              ' work · ' +
+              formatTime(set.byKind.transition) +
+              ' trans · ' +
+              formatDelta(set.total - set.targetSeconds) +
+              ' vs target',
+          }),
+          el('div', { class: 'set-actions' }, [printButton, deleteButton]),
+        ])
+      );
+    }
+    body.appendChild(setsList);
+  }
+
+  const themeList = el('div', { class: 'mode-list' });
+  for (const theme of THEMES) {
+    const input = el('input', {
+      type: 'radio',
+      name: 'theme',
+      value: theme,
+      checked: state.settings.theme === theme,
+    });
+    input.addEventListener('change', () => {
+      if (input.checked) onChange(setSetting(state, 'theme', theme), 'Theme: ' + THEME_LABELS[theme].toLowerCase());
+    });
+    themeList.appendChild(
+      el('label', { class: 'mode-option' }, [
+        input,
+        el('span', {}, [THEME_LABELS[theme], el('small', { text: THEME_HINTS[theme] })]),
+      ])
+    );
+  }
+
+  body.appendChild(
+    el('section', { class: 'settings-group' }, [
+      el('h3', { text: 'Appearance' }),
+      themeList,
+    ])
+  );
+
   const exportButton = el('button', { class: 'control', type: 'button' }, ['Export JSON']);
   exportButton.addEventListener('click', () => {
     downloadState(state);
@@ -233,7 +368,9 @@ export function renderSettings({ body, state, onChange, toast, confirm }) {
         nextSummary.entries +
         ' entries across ' +
         nextSummary.segments +
-        ' segments.',
+        ' segments and ' +
+        nextSummary.sets +
+        ' saved sets.',
       confirmLabel: 'Import',
     });
     if (!ok) return;
@@ -281,7 +418,7 @@ export function renderSettings({ body, state, onChange, toast, confirm }) {
   resetButton.addEventListener('click', async () => {
     const ok = await confirm({
       title: 'Reset everything?',
-      body: 'All entries, comments, overrides and settings return to a fresh install.',
+      body: 'All entries, comments, overrides, saved sets and settings return to a fresh install.',
       confirmLabel: 'Reset',
     });
     if (!ok) return;
@@ -297,6 +434,19 @@ export function renderSettings({ body, state, onChange, toast, confirm }) {
         class: 'quiet',
         text: 'Everything lives on this device. Export is your only backup — iOS can clear website data.',
       }),
+    ])
+  );
+
+  body.appendChild(
+    el('section', { class: 'settings-group' }, [
+      el('h3', { text: 'About' }),
+      el('div', { class: 'about-list' }, [
+        aboutRow('Version', meta.version),
+        aboutRow('Build', meta.build),
+        aboutRow('Built', meta.built),
+        aboutRow('Course', '20 segments · 4 runs, 8 workouts, 8 transitions'),
+      ]),
+      el('p', { class: 'about-signature', text: 'Designed by CvA · Nov 2026' }),
     ])
   );
 }
