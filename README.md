@@ -13,6 +13,8 @@ Home Screen**.
 The app starts **empty** — no demo splits. You fill it with your own sessions; the TYRUN Den Bosch
 reference run is available as an optional one-tap import in Settings.
 
+![The simulator with the reference run loaded](docs/screenshot.jpg)
+
 ---
 
 ## What it does
