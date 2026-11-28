@@ -11,6 +11,7 @@ import {
   emptyState,
   normalizeState,
   parseReference,
+  profileLabel,
   setOverride,
   setSetting,
   stateFromText,
@@ -197,6 +198,7 @@ test('a saved set captures 20 steps, totals and a comment', () => {
   assert.equal(set.mode, 'best');
   assert.equal(set.byKind.run + set.byKind.workout + set.byKind.transition, 5541);
   assert.equal(set.byKind.run, 1031);
+  assert.equal(set.profile, 'Open · Singles Men · 60+');
 
   const row = set.segments.find((candidate) => candidate.segmentId === 'row');
   assert.equal(row.seconds, 378);
@@ -244,4 +246,55 @@ test('sets survive an export and import', () => {
   assert.equal(restored.sets[0].comment, 'keep me');
   assert.equal(restored.sets[0].total, 5541);
   assert.equal(restored.settings.theme, 'light');
+});
+
+test('the athlete category defaults to Open, Singles Men, 60+ and validates', () => {
+  const state = emptyState();
+  assert.equal(state.settings.division, 'open');
+  assert.equal(state.settings.category, 'singles-men');
+  assert.equal(state.settings.ageGroup, '60+');
+  assert.equal(profileLabel(state.settings), 'Open · Singles Men · 60+');
+
+  let custom = setSetting(state, 'division', 'pro');
+  custom = setSetting(custom, 'category', 'doubles-mixed');
+  custom = setSetting(custom, 'ageGroup', '40-49');
+  assert.equal(profileLabel(custom.settings), 'Pro · Doubles Mixed · 40-49');
+
+  assert.throws(() => setSetting(state, 'division', 'elite'), /Unknown division/);
+  assert.throws(() => setSetting(state, 'category', 'singles'), /Unknown category/);
+  assert.throws(() => setSetting(state, 'ageGroup', '70+'), /Unknown age group/);
+});
+
+test('category values are validated on import and kept when loading', () => {
+  assert.throws(
+    () => stateFromText(JSON.stringify({ settings: { division: 'elite' } })),
+    /division/
+  );
+  assert.throws(
+    () => stateFromText(JSON.stringify({ settings: { category: 'singles' } })),
+    /category/
+  );
+  assert.throws(
+    () => stateFromText(JSON.stringify({ settings: { ageGroup: '70+' } })),
+    /age group/
+  );
+
+  const lenient = normalizeState({ settings: { division: 'elite', ageGroup: '70+' } });
+  assert.equal(lenient.settings.division, 'open');
+  assert.equal(lenient.settings.ageGroup, '60+');
+
+  const loaded = normalizeState({ settings: { division: 'scaled', category: 'doubles-women', ageGroup: 'U20' } });
+  assert.equal(profileLabel(loaded.settings), 'Scaled · Doubles Women · U20');
+});
+
+test('a set keeps the category it was saved under', () => {
+  let state = applyReference(emptyState(), parseReference(seedText));
+  state = setSetting(state, 'division', 'pro');
+  state = setSetting(state, 'category', 'doubles-men');
+  state = setSetting(state, 'ageGroup', '30-39');
+  state = createSet(state, 'pro plan');
+  assert.equal(state.sets[0].profile, 'Pro · Doubles Men · 30-39');
+
+  const restored = stateFromText(stateToText(state));
+  assert.equal(restored.sets[0].profile, 'Pro · Doubles Men · 30-39');
 });

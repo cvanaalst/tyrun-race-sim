@@ -47,6 +47,7 @@ export function renderPrintSheet(set) {
   const summary = el('section', { class: 'print-summary' }, [
     el('h2', { text: 'Simulated total ' + formatTime(set.total) }),
   ]);
+  if (set.profile) summary.appendChild(el('p', { class: 'print-profile', text: set.profile }));
   if (set.comment) summary.appendChild(el('p', { class: 'print-comment', text: set.comment }));
   summary.appendChild(
     el('div', { class: 'print-totals' }, [

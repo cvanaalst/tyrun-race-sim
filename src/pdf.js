@@ -91,6 +91,11 @@ function buildContent(set, info) {
   let y = top - 40;
   drawText(MARGIN, y, formatDateTime(set.savedAt), 12, true);
 
+  if (set.profile) {
+    y -= 14;
+    drawText(MARGIN, y, fit(set.profile, PAGE_W - MARGIN * 2, 9, false), 9, false, '0.3');
+  }
+
   if (set.comment) {
     y -= 15;
     drawText(MARGIN, y, fit(set.comment, PAGE_W - MARGIN * 2, 9, false), 9, false, '0.25');

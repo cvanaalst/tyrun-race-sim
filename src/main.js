@@ -1,4 +1,4 @@
-import { addEntry, createSet, deleteEntry, emptyState } from './state.js';
+import { addEntry, createSet, deleteEntry, deleteSet, emptyState } from './state.js';
 import { loadState, saveState } from './persist.js';
 import { resolve } from './select.js';
 import { countdownLabel, formatDate, formatDateTime, formatTime } from './format.js';
@@ -6,8 +6,10 @@ import { renderList } from './views/list.js';
 import { renderTotals } from './views/totals.js';
 import { renderDetail } from './views/detail.js';
 import { renderSettings } from './views/settings.js';
+import { renderSetDetail } from './views/setdetail.js';
 import { isTimePadOpen } from './views/timepad.js';
 import { askForSetComment, isSaveSetOpen } from './views/saveset.js';
+import { printSet } from './views/print.js';
 
 const dom = {
   countdown: document.getElementById('countdown'),
@@ -22,6 +24,10 @@ const dom = {
   settingsBody: document.getElementById('settings-body'),
   settingsOpen: document.getElementById('btn-settings'),
   settingsClose: document.getElementById('settings-close'),
+  setview: document.getElementById('setview'),
+  setviewBody: document.getElementById('setview-body'),
+  setviewTitle: document.getElementById('setview-title'),
+  setviewBack: document.getElementById('setview-back'),
   toast: document.getElementById('toast'),
   confirm: document.getElementById('confirm'),
   confirmTitle: document.getElementById('confirm-title'),
@@ -33,6 +39,7 @@ const dom = {
 
 let state = emptyState();
 let openSegmentId = null;
+let openSetId = null;
 let settingsOpen = false;
 let toastTimer = null;
 let confirmResolver = null;
@@ -135,7 +142,23 @@ function render() {
       onChange: commit,
       toast: showToast,
       confirm: askConfirm,
+      onOpenSet: openSetDetail,
     });
+  }
+
+  if (openSetId) {
+    const set = (state.sets || []).find((candidate) => candidate.id === openSetId);
+    if (set) {
+      dom.setviewTitle.textContent = formatDateTime(set.savedAt);
+      renderSetDetail({
+        body: dom.setviewBody,
+        set,
+        onPrint: handlePrintSet,
+        onDelete: handleDeleteSet,
+      });
+    } else {
+      closeSetDetail();
+    }
   }
 }
 
@@ -202,6 +225,36 @@ function closeSettings() {
   dom.settings.hidden = true;
 }
 
+function openSetDetail(setId) {
+  openSetId = setId;
+  dom.setview.hidden = false;
+  dom.setviewBody.scrollTop = 0;
+  render();
+}
+
+function closeSetDetail() {
+  openSetId = null;
+  dom.setview.hidden = true;
+}
+
+async function handlePrintSet(set) {
+  const outcome = await printSet(set);
+  if (outcome === 'shared') showToast('Set shared as PDF');
+  else if (outcome === 'printed') showToast('Print dialog opened');
+  else if (outcome === 'unsupported') showToast('Open this app in Safari, then Share → Print');
+}
+
+async function handleDeleteSet(set) {
+  const ok = await askConfirm({
+    title: 'Delete this set?',
+    body: formatDateTime(set.savedAt) + ' · ' + formatTime(set.total) + ' will be removed.',
+    confirmLabel: 'Delete',
+  });
+  if (!ok) return;
+  closeSetDetail();
+  commit(deleteSet(state, set.id), 'Set deleted');
+}
+
 function stampBuildInfo() {
   meta = {
     version: metaContent('app-version', 'dev'),
@@ -239,6 +292,7 @@ function wire() {
   dom.settingsOpen.addEventListener('click', openSettings);
   dom.settingsClose.addEventListener('click', closeSettings);
   dom.detailBack.addEventListener('click', closeDetail);
+  dom.setviewBack.addEventListener('click', closeSetDetail);
 
   dom.confirmOk.addEventListener('click', () => closeConfirm(true));
   dom.confirmCancel.addEventListener('click', () => closeConfirm(false));
@@ -251,6 +305,10 @@ function wire() {
     if (isTimePadOpen() || isSaveSetOpen()) return;
     if (!dom.confirm.hidden) {
       closeConfirm(false);
+      return;
+    }
+    if (openSetId) {
+      closeSetDetail();
       return;
     }
     if (settingsOpen) {

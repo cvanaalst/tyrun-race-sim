@@ -170,6 +170,7 @@ test('acceptance 8: a saved set is a printable 20-step snapshot', () => {
   assert.equal(new Set(set.segments.map((row) => row.segmentId)).size, 20);
   assert.equal(set.total, 5541);
   assert.equal(set.byKind.run + set.byKind.workout + set.byKind.transition, set.total);
+  assert.equal(set.profile, 'Open · Singles Men · 60+');
   assert.equal(set.segments.every((row) => row.comment.length > 0), true);
   assert.equal(
     set.segments

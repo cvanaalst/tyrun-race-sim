@@ -31,6 +31,8 @@ export const TOTAL_SEGMENTS = SEGMENTS.length;
 
 export const RACE_DATE = '2027-02-07';
 
+export const LEADERBOARD_URL = 'https://results.tyrun.com/leaderboard/event/e1-kortrijk';
+
 export const DEFAULT_TARGET_SECONDS = 5533;
 
 export function getSegment(segmentId) {

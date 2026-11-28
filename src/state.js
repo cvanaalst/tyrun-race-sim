@@ -8,6 +8,33 @@ export const MAX_TARGET_SECONDS = 86400;
 export const MAX_COMMENT = 200;
 export const THEMES = ['system', 'light', 'dark'];
 
+export const DIVISIONS = [
+  { id: 'pro', label: 'Pro' },
+  { id: 'open', label: 'Open' },
+  { id: 'scaled', label: 'Scaled' },
+];
+
+export const CATEGORIES = [
+  { id: 'doubles-men', label: 'Doubles Men' },
+  { id: 'doubles-mixed', label: 'Doubles Mixed' },
+  { id: 'doubles-women', label: 'Doubles Women' },
+  { id: 'singles-men', label: 'Singles Men' },
+  { id: 'singles-women', label: 'Singles Women' },
+];
+
+export const AGE_GROUPS = ['U20', '20-29', '30-39', '40-49', '50-59', '60+'];
+
+const DIVISION_IDS = DIVISIONS.map((division) => division.id);
+const CATEGORY_IDS = CATEGORIES.map((category) => category.id);
+
+export function profileLabel(settings) {
+  const division = DIVISIONS.find((candidate) => candidate.id === settings.division);
+  const category = CATEGORIES.find((candidate) => candidate.id === settings.category);
+  return [division ? division.label : '', category ? category.label : '', settings.ageGroup || '']
+    .filter(Boolean)
+    .join(' · ');
+}
+
 export function emptyState() {
   return {
     version: STATE_VERSION,
@@ -17,6 +44,9 @@ export function emptyState() {
       showRates: true,
       selectionMode: 'best',
       theme: 'system',
+      division: 'open',
+      category: 'singles-men',
+      ageGroup: '60+',
     },
     overrides: {},
     entries: [],
@@ -119,6 +149,15 @@ export function setSetting(state, key, value) {
   } else if (key === 'theme') {
     if (!THEMES.includes(value)) throw new Error('Unknown theme.');
     settings.theme = value;
+  } else if (key === 'division') {
+    if (!DIVISION_IDS.includes(value)) throw new Error('Unknown division.');
+    settings.division = value;
+  } else if (key === 'category') {
+    if (!CATEGORY_IDS.includes(value)) throw new Error('Unknown category.');
+    settings.category = value;
+  } else if (key === 'ageGroup') {
+    if (!AGE_GROUPS.includes(value)) throw new Error('Unknown age group.');
+    settings.ageGroup = value;
   } else {
     throw new Error('Unknown setting: ' + key);
   }
@@ -155,6 +194,19 @@ export function normalizeState(raw, options = {}) {
     else if (strict) throw new Error('theme must be system, light or dark.');
   } else if (source.theme !== undefined && THEMES.includes(source.theme)) {
     state.settings.theme = source.theme;
+  }
+
+  if (settings.division !== undefined) {
+    if (DIVISION_IDS.includes(settings.division)) state.settings.division = settings.division;
+    else if (strict) throw new Error('division must be pro, open or scaled.');
+  }
+  if (settings.category !== undefined) {
+    if (CATEGORY_IDS.includes(settings.category)) state.settings.category = settings.category;
+    else if (strict) throw new Error('category is not a TYRUN category.');
+  }
+  if (settings.ageGroup !== undefined) {
+    if (AGE_GROUPS.includes(settings.ageGroup)) state.settings.ageGroup = settings.ageGroup;
+    else if (strict) throw new Error('ageGroup is not a TYRUN age group.');
   }
 
   if (settings.selectionMode !== undefined) {
@@ -294,6 +346,7 @@ function normalizeSets(source, strict) {
       savedAt = new Date().toISOString();
     }
     const comment = typeof candidate.comment === 'string' ? candidate.comment.slice(0, MAX_COMMENT) : '';
+    const profile = typeof candidate.profile === 'string' ? candidate.profile.slice(0, 120) : '';
     const targetSeconds = Number(candidate.targetSeconds);
     let id = typeof candidate.id === 'string' && candidate.id ? candidate.id : makeId('set');
     if (seen.has(id)) id = makeId('set');
@@ -310,6 +363,7 @@ function normalizeSets(source, strict) {
       id,
       savedAt,
       comment,
+      profile,
       mode: GLOBAL_MODES.includes(candidate.mode) ? candidate.mode : 'best',
       targetSeconds:
         Number.isInteger(targetSeconds) && targetSeconds >= 1 && targetSeconds <= MAX_TARGET_SECONDS
@@ -340,6 +394,7 @@ export function createSet(state, comment = '') {
     id: makeId('set'),
     savedAt: new Date().toISOString(),
     comment: String(comment || '').slice(0, MAX_COMMENT),
+    profile: profileLabel(state.settings),
     mode: state.settings.selectionMode,
     targetSeconds: state.settings.targetSeconds,
     total: resolved.total,

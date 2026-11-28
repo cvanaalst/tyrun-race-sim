@@ -1,12 +1,16 @@
 import { clear, el } from './dom.js';
 import { countdownLabel, formatDateTime, formatDelta, formatTime } from '../format.js';
 import { GLOBAL_MODES, MODE_LABELS } from '../select.js';
-import { SEGMENTS } from '../segments.js';
+import { LEADERBOARD_URL, SEGMENTS } from '../segments.js';
 import {
+  AGE_GROUPS,
   applyReference,
+  CATEGORIES,
   deleteSet,
+  DIVISIONS,
   emptyState,
   parseReference,
+  profileLabel,
   setOverride,
   setSetting,
   stateFromText,
@@ -53,7 +57,7 @@ function aboutRow(label, value) {
   return el('div', { class: 'about-row' }, [el('span', { text: label }), el('b', { text: value })]);
 }
 
-export function renderSettings({ body, state, meta, onChange, toast, confirm }) {
+export function renderSettings({ body, state, meta, onChange, toast, confirm, onOpenSet }) {
   clear(body);
   const summary = stateSummary(state);
 
@@ -111,10 +115,23 @@ export function renderSettings({ body, state, meta, onChange, toast, confirm }) 
     }
   });
 
+  const leaderboardLink = el(
+    'a',
+    {
+      class: 'control link-button',
+      href: LEADERBOARD_URL,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      'aria-label': 'Open the official TYRUN leaderboard',
+    },
+    ['Open leaderboard ↗']
+  );
+
   body.appendChild(
     el('section', { class: 'settings-group' }, [
       el('h3', { text: 'Race' }),
       el('div', { class: 'setting-row' }, [el('span', { text: 'Target total' }), targetButton]),
+      el('div', { class: 'setting-row' }, [el('span', { text: 'Best times' }), leaderboardLink]),
       el('label', { class: 'setting-row' }, [el('span', { text: 'Race date' }), dateInput]),
       el('p', {
         class: 'quiet',
@@ -122,6 +139,39 @@ export function renderSettings({ body, state, meta, onChange, toast, confirm }) 
           countdownLabel(state.settings.raceDate) +
           ' to go · delta shows once all 20 segments have a time',
       }),
+      el('p', {
+        class: 'quiet',
+        text: 'On the leaderboard, filter your division, category and age group, then copy the winning time into Target total.',
+      }),
+    ])
+  );
+
+  function selectRow(label, options, value, key) {
+    const select = el('select', { 'aria-label': label });
+    for (const option of options) {
+      const id = typeof option === 'string' ? option : option.id;
+      const text = typeof option === 'string' ? option : option.label;
+      select.appendChild(el('option', { value: id }, [text]));
+    }
+    select.value = value;
+    select.addEventListener('change', () => {
+      try {
+        onChange(setSetting(state, key, select.value), label + ' updated');
+      } catch (error) {
+        toast(error.message);
+        select.value = state.settings[key];
+      }
+    });
+    return el('div', { class: 'setting-row' }, [el('span', { text: label }), select]);
+  }
+
+  body.appendChild(
+    el('section', { class: 'settings-group' }, [
+      el('h3', { text: 'My category' }),
+      selectRow('Division', DIVISIONS, state.settings.division, 'division'),
+      selectRow('Category', CATEGORIES, state.settings.category, 'category'),
+      selectRow('Age group', AGE_GROUPS, state.settings.ageGroup, 'ageGroup'),
+      el('p', { class: 'quiet', text: profileLabel(state.settings) }),
     ])
   );
 
@@ -239,6 +289,10 @@ export function renderSettings({ body, state, meta, onChange, toast, confirm }) 
     );
   } else {
     for (const set of sets) {
+      const viewButton = el('button', { class: 'control', type: 'button' }, ['View']);
+      viewButton.addEventListener('click', () => {
+        if (typeof onOpenSet === 'function') onOpenSet(set.id);
+      });
       const printButton = el('button', { class: 'control', type: 'button' }, ['Print']);
       printButton.addEventListener('click', async () => {
         const outcome = await printSet(set);
@@ -277,7 +331,7 @@ export function renderSettings({ body, state, meta, onChange, toast, confirm }) 
               formatDelta(set.total - set.targetSeconds) +
               ' vs target',
           }),
-          el('div', { class: 'set-actions' }, [printButton, deleteButton]),
+          el('div', { class: 'set-actions' }, [viewButton, printButton, deleteButton]),
         ])
       );
     }
