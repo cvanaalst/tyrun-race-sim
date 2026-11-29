@@ -132,6 +132,18 @@
   </div>
 </div>
 
+<div id="loadset" class="overlay" hidden>
+  <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="loadset-title">
+    <h2 id="loadset-title">Load a saved set</h2>
+    <p class="quiet" id="loadset-hint"></p>
+    <select id="loadset-select" class="loadset-select" aria-label="Saved set"></select>
+    <div class="overlay-actions">
+      <button id="loadset-cancel" class="control" type="button">Cancel</button>
+      <button id="loadset-go" class="control primary" type="button">Load set</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <div id="confirm" class="overlay" hidden>

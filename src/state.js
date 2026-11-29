@@ -6,6 +6,7 @@ export const STATE_VERSION = 2;
 export const MAX_SECONDS = 21600;
 export const MAX_TARGET_SECONDS = 86400;
 export const MAX_COMMENT = 200;
+export const MAX_NAME = 60;
 export const THEMES = ['system', 'light', 'dark'];
 
 export const DIVISIONS = [
@@ -44,6 +45,7 @@ export function emptyState() {
       showRates: true,
       selectionMode: 'best',
       theme: 'system',
+      athleteName: '',
       division: 'open',
       category: 'singles-men',
       ageGroup: '60+',
@@ -158,6 +160,10 @@ export function setSetting(state, key, value) {
   } else if (key === 'ageGroup') {
     if (!AGE_GROUPS.includes(value)) throw new Error('Unknown age group.');
     settings.ageGroup = value;
+  } else if (key === 'athleteName') {
+    const name = String(value === null || value === undefined ? '' : value).trim();
+    if (name.length > MAX_NAME) throw new Error('The name is limited to 60 characters.');
+    settings.athleteName = name;
   } else {
     throw new Error('Unknown setting: ' + key);
   }
@@ -196,8 +202,15 @@ export function normalizeState(raw, options = {}) {
     state.settings.theme = source.theme;
   }
 
-  if (settings.division !== undefined) {
-    if (DIVISION_IDS.includes(settings.division)) state.settings.division = settings.division;
+  if (settings.athleteName !== undefined) {
+    if (typeof settings.athleteName === 'string' && settings.athleteName.length <= MAX_NAME) {
+      state.settings.athleteName = settings.athleteName.trim();
+    } else if (strict) {
+      throw new Error('athleteName must be text of 60 characters or fewer.');
+    }
+  }
+
+  if (settings.division !== undefined) {    if (DIVISION_IDS.includes(settings.division)) state.settings.division = settings.division;
     else if (strict) throw new Error('division must be pro, open or scaled.');
   }
   if (settings.category !== undefined) {
@@ -347,6 +360,7 @@ function normalizeSets(source, strict) {
     }
     const comment = typeof candidate.comment === 'string' ? candidate.comment.slice(0, MAX_COMMENT) : '';
     const profile = typeof candidate.profile === 'string' ? candidate.profile.slice(0, 120) : '';
+    const athlete = typeof candidate.athlete === 'string' ? candidate.athlete.slice(0, MAX_NAME) : '';
     const targetSeconds = Number(candidate.targetSeconds);
     let id = typeof candidate.id === 'string' && candidate.id ? candidate.id : makeId('set');
     if (seen.has(id)) id = makeId('set');
@@ -364,6 +378,7 @@ function normalizeSets(source, strict) {
       savedAt,
       comment,
       profile,
+      athlete,
       mode: GLOBAL_MODES.includes(candidate.mode) ? candidate.mode : 'best',
       targetSeconds:
         Number.isInteger(targetSeconds) && targetSeconds >= 1 && targetSeconds <= MAX_TARGET_SECONDS
@@ -395,6 +410,7 @@ export function createSet(state, comment = '') {
     savedAt: new Date().toISOString(),
     comment: String(comment || '').slice(0, MAX_COMMENT),
     profile: profileLabel(state.settings),
+    athlete: state.settings.athleteName || '',
     mode: state.settings.selectionMode,
     targetSeconds: state.settings.targetSeconds,
     total: resolved.total,
@@ -423,43 +439,18 @@ export function stateFromText(text) {
   return normalizeState(parsed, { strict: true });
 }
 
-export function parseReference(raw) {
-  let source = raw;
-  if (typeof raw === 'string') {
-    try {
-      source = JSON.parse(raw);
-    } catch (error) {
-      throw new Error('The reference file is not valid JSON.');
-    }
-  }
-  const list = Array.isArray(source) ? source : source && Array.isArray(source.entries) ? source.entries : null;
-  if (!list) throw new Error('The reference file has no entries.');
-  if (!list.length) throw new Error('The reference file is empty.');
+export function loadSet(state, setId) {
+  const set = (state.sets || []).find((candidate) => candidate.id === setId);
+  if (!set) throw new Error('That set is no longer in the list.');
 
-  return list.map((candidate, index) => {
-    const label = 'Reference entry ' + (index + 1);
-    if (!candidate || typeof candidate !== 'object' || !isSegmentId(candidate.segmentId)) {
-      throw new Error(label + ' is not a TYRUN segment.');
-    }
-    const seconds = Number(candidate.seconds);
-    if (!Number.isInteger(seconds) || seconds < 1 || seconds > MAX_SECONDS) {
-      throw new Error(label + ' has an invalid time.');
-    }
-    const savedAt =
-      typeof candidate.savedAt === 'string' && !Number.isNaN(Date.parse(candidate.savedAt))
-        ? candidate.savedAt
-        : '2026-11-08T14:38:00+01:00';
-    return {
-      id: makeId(),
-      segmentId: candidate.segmentId,
-      seconds,
-      savedAt,
-      comment: typeof candidate.comment === 'string' ? candidate.comment.slice(0, MAX_COMMENT) : '',
-    };
-  });
-}
+  const entries = set.segments.map((row) => ({
+    id: makeId(),
+    segmentId: row.segmentId,
+    seconds: row.seconds,
+    savedAt: set.savedAt,
+    comment: row.comment || '',
+  }));
 
-export function applyReference(state, entries) {
   return { ...state, entries: state.entries.concat(entries) };
 }
 

@@ -4,12 +4,11 @@ import { GLOBAL_MODES, MODE_LABELS } from '../select.js';
 import { LEADERBOARD_URL, SEGMENTS } from '../segments.js';
 import {
   AGE_GROUPS,
-  applyReference,
   CATEGORIES,
   deleteSet,
   DIVISIONS,
   emptyState,
-  parseReference,
+  loadSet,
   profileLabel,
   setOverride,
   setSetting,
@@ -19,6 +18,7 @@ import {
   THEMES,
 } from '../state.js';
 import { askForTime } from './timepad.js';
+import { askWhichSet } from './loadset.js';
 import { printSet } from './print.js';
 
 const THEME_LABELS = { system: 'System', light: 'Light', dark: 'Dark' };
@@ -165,13 +165,37 @@ export function renderSettings({ body, state, meta, onChange, toast, confirm, on
     return el('div', { class: 'setting-row' }, [el('span', { text: label }), select]);
   }
 
+  const nameInput = el('input', {
+    id: 'set-athlete',
+    type: 'text',
+    class: 'name-input',
+    maxlength: '60',
+    value: state.settings.athleteName,
+    placeholder: 'Your name',
+    'aria-label': 'Athlete name',
+  });
+  nameInput.addEventListener('change', () => {
+    try {
+      onChange(setSetting(state, 'athleteName', nameInput.value), 'Name updated');
+    } catch (error) {
+      toast(error.message);
+      nameInput.value = state.settings.athleteName;
+    }
+  });
+
   body.appendChild(
     el('section', { class: 'settings-group' }, [
       el('h3', { text: 'My category' }),
+      el('label', { class: 'setting-row' }, [el('span', { text: 'Athlete' }), nameInput]),
       selectRow('Division', DIVISIONS, state.settings.division, 'division'),
       selectRow('Category', CATEGORIES, state.settings.category, 'category'),
       selectRow('Age group', AGE_GROUPS, state.settings.ageGroup, 'ageGroup'),
-      el('p', { class: 'quiet', text: profileLabel(state.settings) }),
+      el('p', {
+        class: 'quiet',
+        text:
+          (state.settings.athleteName ? state.settings.athleteName + ' · ' : '') +
+          profileLabel(state.settings),
+      }),
     ])
   );
 
@@ -271,6 +295,32 @@ export function renderSettings({ body, state, meta, onChange, toast, confirm, on
     ])
   );
 
+  const themeList = el('div', { class: 'mode-list' });
+  for (const theme of THEMES) {
+    const input = el('input', {
+      type: 'radio',
+      name: 'theme',
+      value: theme,
+      checked: state.settings.theme === theme,
+    });
+    input.addEventListener('change', () => {
+      if (input.checked) onChange(setSetting(state, 'theme', theme), 'Theme: ' + THEME_LABELS[theme].toLowerCase());
+    });
+    themeList.appendChild(
+      el('label', { class: 'mode-option' }, [
+        input,
+        el('span', {}, [THEME_LABELS[theme], el('small', { text: THEME_HINTS[theme] })]),
+      ])
+    );
+  }
+
+  body.appendChild(
+    el('section', { class: 'settings-group' }, [
+      el('h3', { text: 'Appearance' }),
+      themeList,
+    ])
+  );
+
   body.appendChild(
     el('section', { class: 'settings-group' }, [
       el('h3', { text: 'Saved sets' }),
@@ -338,32 +388,6 @@ export function renderSettings({ body, state, meta, onChange, toast, confirm, on
     body.appendChild(setsList);
   }
 
-  const themeList = el('div', { class: 'mode-list' });
-  for (const theme of THEMES) {
-    const input = el('input', {
-      type: 'radio',
-      name: 'theme',
-      value: theme,
-      checked: state.settings.theme === theme,
-    });
-    input.addEventListener('change', () => {
-      if (input.checked) onChange(setSetting(state, 'theme', theme), 'Theme: ' + THEME_LABELS[theme].toLowerCase());
-    });
-    themeList.appendChild(
-      el('label', { class: 'mode-option' }, [
-        input,
-        el('span', {}, [THEME_LABELS[theme], el('small', { text: THEME_HINTS[theme] })]),
-      ])
-    );
-  }
-
-  body.appendChild(
-    el('section', { class: 'settings-group' }, [
-      el('h3', { text: 'Appearance' }),
-      themeList,
-    ])
-  );
-
   const exportButton = el('button', { class: 'control', type: 'button' }, ['Export JSON']);
   exportButton.addEventListener('click', () => {
     downloadState(state);
@@ -408,41 +432,20 @@ export function renderSettings({ body, state, meta, onChange, toast, confirm, on
     onChange(next, 'Imported ' + nextSummary.entries + ' entries');
   });
 
-  const referenceButton = el('button', { class: 'control', type: 'button' }, ['Load reference run']);
-  referenceButton.addEventListener('click', async () => {
-    let text = '';
-    try {
-      const response = await fetch('./data/seed.json', { cache: 'no-cache' });
-      if (!response.ok) throw new Error('missing file');
-      text = await response.text();
-    } catch (error) {
-      if (window.__TYRUN_SEED__) {
-        text = JSON.stringify(window.__TYRUN_SEED__);
-      } else {
-        toast('The reference file is not available here.');
-        return;
-      }
-    }
-    let entries;
-    try {
-      entries = parseReference(text);
-    } catch (error) {
-      toast(error.message);
+  const loadSetButton = el('button', { class: 'control', type: 'button' }, ['Load saved set']);
+  loadSetButton.addEventListener('click', async () => {
+    const available = state.sets || [];
+    if (!available.length) {
+      toast('Save a set first, then it can be loaded here.');
       return;
     }
-    const total = entries.reduce((sum, entry) => sum + entry.seconds, 0);
-    const ok = await confirm({
-      title: 'Load the reference run?',
-      body:
-        'Adds ' + entries.length + ' entries from TYRUN Den Bosch, bib 351.\nThe simulated total will read ' +
-        formatTime(total) +
-        ' (' +
-        total +
-        ' s) with everything on Best.',
-      confirmLabel: 'Load run',
-    });
-    if (!ok) return;
-    onChange(applyReference(state, entries), 'Reference run loaded');
+    const setId = await askWhichSet(available);
+    if (setId === null) return;
+    try {
+      onChange(loadSet(state, setId), 'Saved set loaded');
+    } catch (error) {
+      toast(error.message);
+    }
   });
 
   const resetButton = el('button', { class: 'control danger', type: 'button' }, ['Reset all data']);
@@ -459,7 +462,7 @@ export function renderSettings({ body, state, meta, onChange, toast, confirm, on
   body.appendChild(
     el('section', { class: 'settings-group' }, [
       el('h3', { text: 'Data' }),
-      el('div', { class: 'button-row' }, [exportButton, importButton, referenceButton, resetButton]),
+      el('div', { class: 'button-row' }, [exportButton, importButton, loadSetButton, resetButton]),
       fileInput,
       el('p', {
         class: 'quiet',

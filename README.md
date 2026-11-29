@@ -10,10 +10,10 @@ installable to the home screen; works fully offline after the first load.
 **[Open it](https://cvanaalst.github.io/tyrun-race-sim/)** · on iPhone: Safari → Share → **Add to
 Home Screen**.
 
-The app starts **empty** — no demo splits. You fill it with your own sessions; the TYRUN Den Bosch
-reference run is available as an optional one-tap import in Settings.
+The app starts **empty** — you fill it with your own sessions, then save the full 20-step result as
+a set and reload it whenever you want to work from it again.
 
-![The simulator with the reference run loaded](docs/screenshot.jpg)
+![The simulator with a set loaded](docs/screenshot.jpg)
 
 ---
 
@@ -36,8 +36,9 @@ with confirmation.
 override per segment; overrides show as a badge on the row.
 
 **Saved sets.** The **Save set** button in the totals bar snapshots the whole simulation — all 20
-times, the sub-totals, the target delta, your category and a comment. Each one can be reopened in
-the app to see every step, its rate and its comment, then printed as a one-page overview.
+times, the sub-totals, the target delta, your name and category, and a comment. Each one can be
+reopened in the app to see every step, its rate and its comment, printed as a one-page overview, or
+loaded back with **Data → Load saved set** to work from it again.
 
 **Printing on iPhone.** iOS ignores `window.print()`, especially in an installed web app, so Print
 builds a real one-page PDF and hands it to the iOS share sheet — tap **Print** there, or **Save to
@@ -46,38 +47,39 @@ Files** to keep it. On a desktop browser the normal print dialog opens with the 
 **Settings.** Target total (default `1:32:13`) entered on the same numeric pad as the race entries,
 a button straight to the official TYRUN leaderboard, your division / category / age group, race
 date (default 7 Feb 2027) with a countdown, rate visibility, per-segment overrides, saved sets with
-view and print, appearance (System / Light / Dark), JSON export/import, load-reference, reset, and
-the app version and build.
+view and print, appearance (System / Light / Dark), JSON export/import, loading a saved set back
+into the simulator, reset, and the app version and build.
 
-**My category.** Division (Pro, Open, Scaled), category (Doubles Men, Doubles Mixed, Doubles Women,
-Singles Men, Singles Women) and age group (U20, 20-29, 30-39, 40-49, 50-59, 60+). It is shown with
-each saved set, carried into the printout, and exported with your data. Use **Best times → Open
-leaderboard** to look up the winning time for your category and paste it into Target total.
+**My category.** Your name plus division (Pro, Open, Scaled), category (Doubles Men, Doubles Mixed,
+Doubles Women, Singles Men, Singles Women) and age group (U20, 20-29, 30-39, 40-49, 50-59, 60+).
+Name and category are stored with each saved set, printed under the title of the overview, and
+exported with your data. Use **Best times → Open leaderboard** to look up the winning time for your
+category and paste it into Target total.
 
 ## The race
 
 | # | Segment | Kind | Standard | Rate unit |
 |---|---|---|---|---|
 | 1 | 1st run | run | 600 m | min/km |
-| 2 | To W1 | transition | — | seconds |
+| 2 | Transition | transition | — | seconds |
 | 3 | ECHO BIKE | workout | 80 kcal | kcal/min |
 | 4 | SEATED SLED PULL | workout | 90 m (6 × 15 m) | m/min |
-| 5 | To R2 | transition | — | seconds |
+| 5 | Transition | transition | — | seconds |
 | 6 | 2nd run | run | 600 m | min/km |
-| 7 | To W3 | transition | — | seconds |
+| 7 | Transition | transition | — | seconds |
 | 8 | WEIGHTED STEP UPS | workout | 100 reps, 2 × 10 kg, 20" box | reps/min |
 | 9 | MEDBALL AB MAT SIT UPS | workout | 100 reps, 6 kg | reps/min |
-| 10 | To R3 | transition | — | seconds |
+| 10 | Transition | transition | — | seconds |
 | 11 | 3rd run | run | 600 m | min/km |
-| 12 | To W5 | transition | — | seconds |
+| 12 | Transition | transition | — | seconds |
 | 13 | ROW | workout | 1,000 m | s/500m |
 | 14 | DEVIL PRESS | workout | 100 m course, 25 reps, 2 × 10 kg | reps/min |
-| 15 | To R4 | transition | — | seconds |
+| 15 | Transition | transition | — | seconds |
 | 16 | 4th run | run | 600 m | min/km |
-| 17 | To W7 | transition | — | seconds |
+| 17 | Transition | transition | — | seconds |
 | 18 | SKI | workout | 1,000 m | s/500m |
 | 19 | SANDBAG CARRY OVER THE YOKE | workout | 100 m, 24 yokes, 50 kg | yokes/min |
-| 20 | ToFinish | transition | — | seconds |
+| 20 | Transition | transition | — | seconds |
 
 `src/segments.js` is the authority for ids, names, targets and units.
 
@@ -106,6 +108,7 @@ the 20 selected values. Running + Workouts + Transitions add back to it exactly.
     "showRates": true,
     "selectionMode": "best",
     "theme": "system",
+    "athleteName": "Chris van Aalst",
     "division": "open",
     "category": "singles-men",
     "ageGroup": "60+"
@@ -115,11 +118,13 @@ the 20 selected values. Running + Workouts + Transitions add back to it exactly.
       "id": "…",
       "savedAt": "2026-11-28T13:20:00+01:00",
       "comment": "race plan A",
+      "athlete": "Chris van Aalst",
+      "profile": "Open · Singles Men · 60+",
       "mode": "best",
       "targetSeconds": 5533,
       "total": 5541,
       "byKind": { "run": 1031, "workout": 4277, "transition": 233 },
-      "segments": [{ "segmentId": "row", "seconds": 378, "rateText": "3:09/500m", "comment": "reference" }]
+      "segments": [{ "segmentId": "row", "seconds": 378, "rateText": "3:09/500m", "comment": "first 500 strong" }]
     }
   ],
   "overrides": { "bike": "average", "row": { "mode": "specific", "entryId": "…" } },
@@ -148,13 +153,13 @@ The original build prompt (kept in [SPEC.md](SPEC.md)) contradicts itself in thr
 follows the data, not the prose:
 
 1. The 20 published TYRUN Den Bosch splits sum to **5,541 s (1:32:21)**, not the 5,537 s (1:32:17)
-   the prompt's acceptance test asserts. The reference preset therefore simulates 1:32:21.
+   the prompt's acceptance test asserts.
 2. The prompt's `targetSeconds: 5532` is wrong; the official chip time 01:32:13 is **5,533 s**, and
    that is the default target.
 3. The prompt says "7 transitions"; its own table lists **8** — 4 runs + 8 workouts + 8 transitions.
 
-Because the reference splits sum 8 seconds above the chip time, loading the reference run shows a
-`+0:08` delta against the default target. That is the data, not a bug.
+Those published splits sum 8 seconds above the chip time, so a set built from them shows a `+0:08`
+delta against the default target. That is the data, not a bug.
 
 ## Running it locally
 
@@ -180,7 +185,7 @@ Pushing to `main` runs the tests, builds `dist/site` and publishes it with GitHu
 (`.github/workflows/pages.yml`). The Pages source must be set to **GitHub Actions**.
 
 Everything uses relative URLs so it works under `/tyrun-race-sim/`. The app is currently
-**1.03, build 4**, shown in Settings → About. Release a change by bumping `build` in `package.json`
+**1.10, build 5**, shown in Settings → About. Release a change by bumping `build` in `package.json`
 (and `version` for a feature release); the build stamps both into the page and names the
 service-worker cache from a hash of the assets, so clients pick the new shell up on the next launch.
 
@@ -203,9 +208,8 @@ src/views/            list, totals, detail, settings, set detail, keypad, timepa
 tests/                maths, selection, state, segments, acceptance
 tools/build.mjs       single-file build + dist/site + cache stamping
 tools/dev-server.mjs  local server, LAN hint for the phone
-data/seed.json        the optional reference run
 ```
 
-No frameworks, no build step required to run, roughly 118 KB of HTML/CSS/JS.
+No frameworks, no build step required to run, roughly 120 KB of HTML/CSS/JS.
 
 Designed by CvA · Nov 2026.

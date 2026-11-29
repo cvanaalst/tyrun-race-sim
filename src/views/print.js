@@ -35,7 +35,9 @@ export function renderPrintSheet(set) {
     el('header', { class: 'print-head' }, [
       el('div', {}, [
         el('h1', { text: 'TYRUN RACE SIM' }),
-        el('p', { text: '20-segment set · ' + formatDateTime(set.savedAt) }),
+        set.athlete ? el('p', { class: 'print-athlete', text: set.athlete }) : null,
+        set.profile ? el('p', { class: 'print-profile', text: set.profile }) : null,
+        el('p', { class: 'print-set', text: '20-segment set · ' + formatDateTime(set.savedAt) }),
       ]),
       el('div', {}, [
         el('p', { text: 'Designed by CvA · Nov 2026' }),
@@ -47,7 +49,6 @@ export function renderPrintSheet(set) {
   const summary = el('section', { class: 'print-summary' }, [
     el('h2', { text: 'Simulated total ' + formatTime(set.total) }),
   ]);
-  if (set.profile) summary.appendChild(el('p', { class: 'print-profile', text: set.profile }));
   if (set.comment) summary.appendChild(el('p', { class: 'print-comment', text: set.comment }));
   summary.appendChild(
     el('div', { class: 'print-totals' }, [

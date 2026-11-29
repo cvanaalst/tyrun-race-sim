@@ -28,6 +28,7 @@ const MODULES = [
   'src/views/detail.js',
   'src/views/timepad.js',
   'src/views/saveset.js',
+  'src/views/loadset.js',
   'src/views/setdetail.js',
   'src/views/print.js',
   'src/views/settings.js',
@@ -38,7 +39,6 @@ const SITE_ASSETS = [
   'index.html',
   'styles.css',
   'manifest.webmanifest',
-  'data/seed.json',
   ...MODULES,
   'icons/icon-180.png',
   'icons/icon-192.png',
@@ -135,7 +135,6 @@ async function build() {
   const css = await readFile(join(ROOT, 'styles.css'), 'utf8');
   const icon = await readFile(join(ROOT, 'icons', 'icon-180.png'));
   const manifest = JSON.parse(await readFile(join(ROOT, 'manifest.webmanifest'), 'utf8'));
-  const seed = JSON.parse(await readFile(join(ROOT, 'data', 'seed.json'), 'utf8'));
   const packageJson = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8'));
   const release = packageJson.version || '0.0.0';
   const buildNumber = String(packageJson.build || 1);
@@ -171,7 +170,6 @@ async function build() {
   const script = [
     '<script>',
     'window.__TYRUN_INLINE__ = true;',
-    'window.__TYRUN_SEED__ = ' + JSON.stringify(seed) + ';',
     '(function () {',
     "'use strict';",
     parts.join('\n'),

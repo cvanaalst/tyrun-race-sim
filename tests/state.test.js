@@ -1,16 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-
 import {
   addEntry,
-  applyReference,
   createSet,
   deleteEntry,
   deleteSet,
   emptyState,
+  loadSet,
   normalizeState,
-  parseReference,
   profileLabel,
   setOverride,
   setSetting,
@@ -21,7 +18,7 @@ import {
 } from '../src/state.js';
 import { resolve } from '../src/select.js';
 
-const seedText = await readFile(new URL('../data/seed.json', import.meta.url), 'utf8');
+import { referenceState, REFERENCE_COMMENT } from './fixtures/reference.js';
 
 test('entry validation rejects zero, negatives, overflow and unknown segments', () => {
   assert.deepEqual(validateEntry({ segmentId: 'bike', seconds: 448 }), { ok: true });
@@ -137,14 +134,10 @@ test('deleting an entry prunes an override that pointed at it', () => {
   assert.deepEqual(after.overrides, {});
 });
 
-test('the reference run is 20 entries totalling 5541 seconds', () => {
-  const entries = parseReference(seedText);
-  assert.equal(entries.length, 20);
-  const total = entries.reduce((sum, entry) => sum + entry.seconds, 0);
-  assert.equal(total, 5541);
-
-  const state = applyReference(emptyState(), entries);
+test('the reference fixture fills all 20 segments and totals 5541 seconds', () => {
+  const state = referenceState();
   const resolved = resolve(state);
+  assert.equal(state.entries.length, 20);
   assert.equal(resolved.complete, true);
   assert.equal(resolved.total, 5541);
   assert.equal(resolved.filled, 20);
@@ -153,16 +146,26 @@ test('the reference run is 20 entries totalling 5541 seconds', () => {
 });
 
 test('reference entries carry the bib comment and the November date', () => {
-  const entries = parseReference(seedText);
-  assert.equal(entries.every((entry) => entry.comment === 'reference: TYRUN Den Bosch, bib 351'), true);
-  assert.equal(entries.every((entry) => entry.savedAt.startsWith('2026-11-08')), true);
+  const state = referenceState();
+  assert.equal(state.entries.every((entry) => entry.comment === REFERENCE_COMMENT), true);
+  assert.equal(state.entries.every((entry) => entry.savedAt.startsWith('2026-11-08')), true);
 });
 
-test('a broken reference file is rejected', () => {
-  assert.throws(() => parseReference('nope'), /valid JSON/);
-  assert.throws(() => parseReference({ hello: 1 }), /no entries/);
-  assert.throws(() => parseReference({ entries: [] }), /empty/);
-  assert.throws(() => parseReference({ entries: [{ segmentId: 'nope', seconds: 5 }] }), /not a TYRUN segment/);
+test('a saved set can be loaded back into the simulation', () => {
+  const saved = createSet(referenceState(), 'to reload');
+  const set = saved.sets[0];
+  const loaded = loadSet(saved, set.id);
+
+  assert.equal(loaded.entries.length, 40);
+  assert.equal(resolve(loaded).complete, true);
+  assert.equal(resolve(loaded).total, 5541);
+
+  const row = loaded.entries.filter((entry) => entry.segmentId === 'row');
+  assert.equal(row.length, 2);
+  assert.equal(row.every((entry) => entry.seconds === 378), true);
+  assert.equal(row.filter((entry) => entry.savedAt === set.savedAt).length, 1);
+
+  assert.throws(() => loadSet(saved, 'missing'), /no longer in the list/);
 });
 
 test('theme defaults to system and is validated', () => {
@@ -182,7 +185,8 @@ test('saving a set needs all 20 segments', () => {
 });
 
 test('a saved set captures 20 steps, totals and a comment', () => {
-  let state = applyReference(emptyState(), parseReference(seedText));
+  let state = referenceState();
+  state = setSetting(state, 'athleteName', 'Chris van Aalst');
   state = addEntry(state, {
     segmentId: 'row',
     seconds: 379,
@@ -199,6 +203,7 @@ test('a saved set captures 20 steps, totals and a comment', () => {
   assert.equal(set.byKind.run + set.byKind.workout + set.byKind.transition, 5541);
   assert.equal(set.byKind.run, 1031);
   assert.equal(set.profile, 'Open · Singles Men · 60+');
+  assert.equal(set.athlete, 'Chris van Aalst');
 
   const row = set.segments.find((candidate) => candidate.segmentId === 'row');
   assert.equal(row.seconds, 378);
@@ -207,7 +212,7 @@ test('a saved set captures 20 steps, totals and a comment', () => {
 });
 
 test('sets can be listed and deleted', () => {
-  let state = applyReference(emptyState(), parseReference(seedText));
+  let state = referenceState();
   state = createSet(state, 'one');
   state = createSet(state, 'two');
   assert.equal(state.sets.length, 2);
@@ -219,7 +224,7 @@ test('sets can be listed and deleted', () => {
 });
 
 test('importing a set recomputes totals from its segments', () => {
-  let state = applyReference(emptyState(), parseReference(seedText));
+  let state = referenceState();
   state = createSet(state, 'tampered');
   const raw = JSON.parse(stateToText(state));
   raw.sets[0].total = 1;
@@ -238,7 +243,7 @@ test('a set without all 20 segments is rejected', () => {
 });
 
 test('sets survive an export and import', () => {
-  let state = applyReference(emptyState(), parseReference(seedText));
+  let state = referenceState();
   state = setSetting(state, 'theme', 'light');
   state = createSet(state, 'keep me');
   const restored = stateFromText(stateToText(state));
@@ -288,7 +293,7 @@ test('category values are validated on import and kept when loading', () => {
 });
 
 test('a set keeps the category it was saved under', () => {
-  let state = applyReference(emptyState(), parseReference(seedText));
+  let state = referenceState();
   state = setSetting(state, 'division', 'pro');
   state = setSetting(state, 'category', 'doubles-men');
   state = setSetting(state, 'ageGroup', '30-39');
@@ -297,4 +302,19 @@ test('a set keeps the category it was saved under', () => {
 
   const restored = stateFromText(stateToText(state));
   assert.equal(restored.sets[0].profile, 'Pro · Doubles Men · 30-39');
+});
+
+test('the athlete name is trimmed, limited and exported', () => {
+  let state = setSetting(emptyState(), 'athleteName', '  Chris van Aalst  ');
+  assert.equal(state.settings.athleteName, 'Chris van Aalst');
+  assert.throws(() => setSetting(state, 'athleteName', 'x'.repeat(61)), /60 characters/);
+
+  const restored = stateFromText(stateToText(state));
+  assert.equal(restored.settings.athleteName, 'Chris van Aalst');
+
+  assert.throws(
+    () => stateFromText(JSON.stringify({ settings: { athleteName: 'x'.repeat(61) } })),
+    /athleteName/
+  );
+  assert.equal(normalizeState({ settings: { athleteName: 42 } }).settings.athleteName, '');
 });

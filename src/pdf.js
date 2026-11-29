@@ -86,15 +86,22 @@ function buildContent(set, info) {
   drawText(MARGIN, top, 'TYRUN RACE SIM', 15, true);
   drawRight(PAGE_W - MARGIN, top, 'Designed by CvA · Nov 2026', 8, false, '0.25');
   drawRight(PAGE_W - MARGIN, top - 11, 'Version ' + info.version + ' · build ' + info.build, 8, false, '0.25');
-  rule(MARGIN, top - 19, PAGE_W - MARGIN, top - 19, 0.9, '0.2');
 
-  let y = top - 40;
-  drawText(MARGIN, y, formatDateTime(set.savedAt), 12, true);
-
-  if (set.profile) {
-    y -= 14;
-    drawText(MARGIN, y, fit(set.profile, PAGE_W - MARGIN * 2, 9, false), 9, false, '0.3');
+  let headerBottom = top;
+  if (set.athlete) {
+    headerBottom -= 18;
+    drawText(MARGIN, headerBottom, fit(set.athlete, PAGE_W - MARGIN * 2, 11, true), 11, true);
   }
+  if (set.profile) {
+    headerBottom -= 13;
+    drawText(MARGIN, headerBottom, fit(set.profile, PAGE_W - MARGIN * 2, 9, false), 9, false, '0.3');
+  }
+
+  const ruleY = headerBottom - 10;
+  rule(MARGIN, ruleY, PAGE_W - MARGIN, ruleY, 0.9, '0.2');
+
+  let y = ruleY - 21;
+  drawText(MARGIN, y, formatDateTime(set.savedAt), 12, true);
 
   if (set.comment) {
     y -= 15;

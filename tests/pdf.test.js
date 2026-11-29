@@ -1,17 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-
 import { buildSetPdf, escapePdfText, sanitizePdfText } from '../src/pdf.js';
-import { applyReference, createSet, emptyState, parseReference } from '../src/state.js';
+import { createSet, setSetting } from '../src/state.js';
 import { getSegment } from '../src/segments.js';
 import { formatTime } from '../src/format.js';
+import { referenceState } from './fixtures/reference.js';
 
-const seedText = await readFile(new URL('../data/seed.json', import.meta.url), 'utf8');
 const decode = (bytes) => new TextDecoder('latin1').decode(bytes);
 
 function referenceSet(comment = 'race plan A') {
-  const state = createSet(applyReference(emptyState(), parseReference(seedText)), comment);
+  let state = setSetting(referenceState(), 'athleteName', 'Chris van Aalst');
+  state = createSet(state, comment);
   return state.sets[0];
 }
 
@@ -43,6 +42,8 @@ test('the PDF lays out the header, totals and all 20 segments', () => {
   const text = decode(buildSetPdf(set, { version: '1.02', build: '3' }));
 
   assert.ok(text.includes('TYRUN RACE SIM'));
+  assert.ok(text.includes('Chris van Aalst'));
+  assert.ok(text.includes('Open - Singles Men - 60+'));
   assert.ok(text.includes('Designed by CvA - Nov 2026'));
   assert.ok(text.includes('Version 1.02 - build 3'));
   assert.ok(text.includes('race plan A'));

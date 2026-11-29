@@ -7,7 +7,12 @@ export function renderSetDetail({ body, set, onPrint, onDelete }) {
   clear(body);
 
   body.appendChild(
-    el('p', { class: 'quiet', text: set.profile || 'Category not recorded for this set' })
+    el('p', {
+      class: 'quiet',
+      text:
+        [set.athlete, set.profile].filter(Boolean).join(' · ') ||
+        'Name and category not recorded for this set',
+    })
   );
 
   const difference = set.total - set.targetSeconds;

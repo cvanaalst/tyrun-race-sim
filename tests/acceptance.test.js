@@ -6,11 +6,10 @@ import { fileURLToPath } from 'node:url';
 
 import {
   addEntry,
-  applyReference,
   createSet,
   deleteEntry,
   emptyState,
-  parseReference,
+  loadSet,
   stateFromText,
   stateToText,
 } from '../src/state.js';
@@ -18,9 +17,9 @@ import { resolve, resolveSegment } from '../src/select.js';
 import { formatTime } from '../src/format.js';
 import { rateFor, secondsFromRateText } from '../src/maths.js';
 import { getSegment, SEGMENTS } from '../src/segments.js';
+import { referenceState } from './fixtures/reference.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const seedText = await readFile(join(ROOT, 'data', 'seed.json'), 'utf8');
 
 test('acceptance 1: a fresh install is empty, not seeded', () => {
   const resolved = resolve(emptyState());
@@ -41,7 +40,7 @@ test('acceptance 1: a fresh install is empty, not seeded', () => {
 });
 
 test('acceptance 2: the reference run simulates 01:32:21', () => {
-  const state = applyReference(emptyState(), parseReference(seedText));
+  const state = referenceState();
   const resolved = resolve(state);
   assert.equal(resolved.complete, true);
   assert.equal(resolved.total, 5541);
@@ -132,7 +131,7 @@ test('acceptance 6: the code bundle stays inside 150 KB', async () => {
 });
 
 test('acceptance 7: modes and overrides keep the sub-totals honest', () => {
-  let state = applyReference(emptyState(), parseReference(seedText));
+  let state = referenceState();
   state = addEntry(state, {
     segmentId: 'row',
     seconds: 360,
@@ -162,7 +161,7 @@ test('acceptance 7: modes and overrides keep the sub-totals honest', () => {
 });
 
 test('acceptance 8: a saved set is a printable 20-step snapshot', () => {
-  let state = applyReference(emptyState(), parseReference(seedText));
+  let state = referenceState();
   state = createSet(state, 'race plan A');
   const set = state.sets[0];
 

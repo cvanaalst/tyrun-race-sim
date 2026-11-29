@@ -9,6 +9,7 @@ import { renderSettings } from './views/settings.js';
 import { renderSetDetail } from './views/setdetail.js';
 import { isTimePadOpen } from './views/timepad.js';
 import { askForSetComment, isSaveSetOpen } from './views/saveset.js';
+import { isLoadSetOpen } from './views/loadset.js';
 import { printSet } from './views/print.js';
 
 const dom = {
@@ -302,7 +303,7 @@ function wire() {
 
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    if (isTimePadOpen() || isSaveSetOpen()) return;
+    if (isTimePadOpen() || isSaveSetOpen() || isLoadSetOpen()) return;
     if (!dom.confirm.hidden) {
       closeConfirm(false);
       return;
